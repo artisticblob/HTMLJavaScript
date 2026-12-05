@@ -13,6 +13,13 @@ function calculateTimer(){
     }
 }
 
+//crashing sound
+var crashSound = new Audio('audio/crash.mp3');
+
+//engine sound
+var engineSound = new Audio('audio/engine.mp3');
+engineSound.loop = true;
+
 var collisionCooldown = 0;
 
 var states = ["title", "game", "gameover"];
@@ -23,18 +30,80 @@ function switchScenes(nameOfScene){
         states = nameOfScene;
 }
 
+//create background object
+var background = {
+    image: document.getElementById('asphalt'),
+    y: 0
+};
+
+//create second background object for scrolling effect
+var background2 = {
+    image: document.getElementById('asphalt'),
+    y: -canvas.height
+};
+
+//create road lines objects and then another one stacked for scrolling effect
+var roadLines1 = {
+    image: document.getElementById('roadlines'),
+    x: 100-2.5,
+    y: 0
+};
+
+var roadlines1top = {
+    image: document.getElementById('roadlines'),
+    x: 100-2.5,
+    y: -canvas.height
+}
+
+var roadlines2 = {
+    image: document.getElementById('roadlines'),
+    x: 200-2.5,
+    y: 0
+}
+
+var roadlines2top = {
+    image: document.getElementById('roadlines'),
+    x: 200-2.5,
+    y: -canvas.height
+}
+
+var roadlines3 = {
+    image: document.getElementById('roadlines'),
+    x: 300-2.5,
+    y: 0
+}
+
+var roadlines3top = {
+    image: document.getElementById('roadlines'),
+    x: 300-2.5,
+    y: -canvas.height
+}
+
+var roadlines4 = {
+    image: document.getElementById('roadlines'),
+    x: 400-2.5,
+    y: 0
+}
+
+var roadlines4top = {
+    image: document.getElementById('roadlines'),
+    x: 400-2.5,
+    y: -canvas.height
+}
+
 //player stuff
-var player = {
+var playerSprite = {
+    image: document.getElementById('whiteCar'),
     x: canvas.width / 2,
     y: canvas.height / 2 + 250,
     width: 60,
     height: 90,
-    color: 'black' 
+    color: 'white'
 }
 var acceleration = 1.2;
 var friction = .8;
 
-player.moveX = 0;
+playerSprite.moveX = 0;
 
 // Powerup stuff <OLD>
 // function createPowerUp() {
@@ -127,6 +196,8 @@ function playerToPowerUpCollision(obj, powerUp) {
 
 
 
+
+
 // Actual game
 function game() {
     //clear the screen
@@ -153,6 +224,9 @@ function game() {
             //clear the screen
             ctx.clearRect(0, 0, canvas.width, canvas.height)
 
+            //start engine sound
+            engineSound.play();
+
             // timer incrementer
             funcTimer++
 
@@ -174,8 +248,20 @@ function game() {
             }
 
             // create gray canvas background
-            ctx.fillStyle = 'gray';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            // ctx.fillStyle = 'gray';
+            // ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // create scrolling background
+            ctx.drawImage(background.image, 0, background.y, canvas.width, canvas.height);
+            ctx.drawImage(background2.image, 0, background2.y, canvas.width, canvas.height);
+            background.y += 8;
+            background2.y += 8;
+            if (background.y >= canvas.height) {
+                background.y = -canvas.height;
+            }
+            if (background2.y >= canvas.height) {
+                background2.y = -canvas.height;
+            }
 
             // Lane lines loop? <attempted, failed>
                 // The goal wast initially to make groups of four and then push/splice those groups of four to get dashed road lines, but it didn't come to be.
@@ -203,16 +289,56 @@ function game() {
             // }
 
             // Lane lines
-            ctx.fillStyle = 'white';
-            ctx.fillRect(100-2.5, 0, 5, canvas.height);
-            ctx.fillRect(200-2.5, 0, 5, canvas.height);
-            ctx.fillRect(300-2.5, 0, 5, canvas.height);
-            ctx.fillRect(400-2.5, 0, 5, canvas.height);
+            // ctx.fillStyle = 'white';
+            // ctx.fillRect(100-2.5, 0, 5, canvas.height);
+            // ctx.fillRect(200-2.5, 0, 5, canvas.height);
+            // ctx.fillRect(300-2.5, 0, 5, canvas.height);
+            // ctx.fillRect(400-2.5, 0, 5, canvas.height);
+            ctx.drawImage(roadLines1.image, roadLines1.x, roadLines1.y, 5, canvas.height);
+            ctx.drawImage(roadlines1top.image, roadlines1top.x, roadlines1top.y, 5, canvas.height);
+            ctx.drawImage(roadlines2.image, roadlines2.x, roadlines2.y, 5, canvas.height);
+            ctx.drawImage(roadlines2top.image, roadlines2top.x, roadlines2top.y, 5, canvas.height);
+            ctx.drawImage(roadlines3.image, roadlines3.x, roadlines3.y, 5, canvas.height);
+            ctx.drawImage(roadlines3top.image, roadlines3top.x, roadlines3top.y, 5, canvas.height);
+            ctx.drawImage(roadlines4.image, roadlines4.x, roadlines4.y, 5, canvas.height);
+            ctx.drawImage(roadlines4top.image, roadlines4top.x, roadlines4top.y, 5, canvas.height);
+            roadLines1.y += 8;
+            roadlines1top.y += 8;
+            roadlines2.y += 8;
+            roadlines2top.y += 8;
+            roadlines3.y += 8;
+            roadlines3top.y += 8;
+            roadlines4.y += 8;
+            roadlines4top.y += 8;
+            if (roadLines1.y >= canvas.height) {
+                roadLines1.y = -canvas.height;
+            }
+            if (roadlines1top.y >= canvas.height) {
+                roadlines1top.y = -canvas.height;
+            }
+            if (roadlines2.y >= canvas.height) {
+                roadlines2.y = -canvas.height;
+            }
+            if (roadlines2top.y >= canvas.height) {
+                roadlines2top.y = -canvas.height;
+            }
+            if (roadlines3.y >= canvas.height) {
+                roadlines3.y = -canvas.height;
+            }
+            if (roadlines3top.y >= canvas.height) {
+                roadlines3top.y = -canvas.height;
+            }
+            if (roadlines4.y >= canvas.height) {
+                roadlines4.y = -canvas.height;
+            }
+            if (roadlines4top.y >= canvas.height) {
+                roadlines4top.y = -canvas.height;
+            }
 
             
             // spawn player
-            ctx.fillStyle = player.color;
-            ctx.fillRect(player.x, player.y, player.width, player.height);
+            // ctx.fillStyle = player.color;
+            ctx.drawImage(playerSprite.image, playerSprite.x, playerSprite.y, 60, 90);
             
             //old spawn loop code
             // for (var i = 0; i < cars.length; i++){
@@ -248,20 +374,31 @@ function game() {
                     continue;
                 }
 
-                ctx.fillStyle = car.color;
-                ctx.fillRect(car.x, car.y, car.width, car.height);
+                if (car.color === 'red') {
+                    ctx.drawImage(document.getElementById('redCar'), car.x, car.y, 60, 90);
+                } else if (car.color === 'green') {
+                    ctx.drawImage(document.getElementById('greenCar'), car.x, car.y, 60, 90);
+                } else if (car.color === 'blue') {
+                    ctx.drawImage(document.getElementById('blueCar'), car.x, car.y, 60, 90);
+                } else {
+                    ctx.drawImage(document.getElementById('yellowCar'), car.x, car.y, 60, 90);
+                }
+                //ctx.fillStyle = car.color;
+                //ctx.fillRect(car.x, car.y, car.width, car.height);
             }
             
             //check for player car collision
             for (var j = 0; j < cars.length; j++) {
-                if (playerCollision(player, cars[j])) {
+                if (playerCollision(playerSprite, cars[j])) {
+                    engineSound.pause();
+                    crashSound.play();
                     switchScenes("gameover")
                 }
             }
             
             //checks for player colliding with powerup
             for (var m = 0; m < powerUps.length; m++) {
-                if (playerToPowerUpCollision(player, powerUps[m])) {
+                if (playerToPowerUpCollision(playerSprite, powerUps[m])) {
                     storedPowerUp = powerUp.color;
                     storedPowerUpColor = powerUp.color;
                     powerUps.splice(m, 1);
@@ -291,17 +428,26 @@ function game() {
                     powerUps.splice(k, 1);
                     continue;
                 }
+                if (powerUp.color === 'red') {
+                    ctx.drawImage(document.getElementById('redOrb'), powerUp.x - 20, powerUp.y - 20, 40, 40);
+                } else if (powerUp.color === 'green') {
+                    ctx.drawImage(document.getElementById('greenOrb'), powerUp.x - 20, powerUp.y - 20, 40, 40);
+                } else if (powerUp.color === 'blue') {
+                    ctx.drawImage(document.getElementById('blueOrb'), powerUp.x - 20, powerUp.y - 20, 40, 40);
+                } else {
+                    ctx.drawImage(document.getElementById('yellowOrb'), powerUp.x - 20, powerUp.y - 20, 40, 40);
+                }
 
                 //deletes the power-up if it spawns inside of a car
-                // if (playerToPowerUpCollision(car, powerUps[k])) {
-                //     powerUps.splice(k, 1)
-                //     continue;
-                // }
+                if (playerToPowerUpCollision(car, powerUps[k])) {
+                    powerUps.splice(k, 1)
+                    continue;
+                }
                 
-                ctx.beginPath();
-                ctx.fillStyle = powerUp.color;
-                ctx.arc(powerUp.x, powerUp.y, powerUp.radius, 0, 2 * Math.PI);
-                ctx.fill();
+                // ctx.beginPath();
+                // ctx.fillStyle = powerUp.color;
+                // ctx.arc(powerUp.x, powerUp.y, powerUp.radius, 0, 2 * Math.PI);
+                // ctx.fill();
             }
             
             //checks for spawn collisions and deletes the powerUp if it is inside of a car
@@ -315,14 +461,24 @@ function game() {
            }
             
             if (space && storedPowerUp != 'none') {
-                player.color = storedPowerUp;
+                playerSprite.color = storedPowerUp;
+                if (storedPowerUp === 'red') {
+                    playerSprite.image = document.getElementById('redCar');
+                } else if (storedPowerUp === 'green') {
+                    playerSprite.image = document.getElementById('greenCar');
+                }  else if (storedPowerUp === 'blue') {
+                    playerSprite.image = document.getElementById('blueCar');
+                } else if (storedPowerUp === 'yellow') {
+                    playerSprite.image = document.getElementById('yellowCar');
+                }
                 storedPowerUp = "none";
                 storedPowerUpColor = 'white';
                 powerUpDuration = 180;
             }
 
             if(powerUpDuration === 0){
-                player.color = 'black';
+                playerSprite.color = 'white';
+                ctx.drawImage(document.getElementById(`${playerSprite.color}Car`), playerSprite.x, playerSprite.y, 60, 90);
             }
 
             // Draw stored power up display
@@ -339,25 +495,25 @@ function game() {
             ctx.strokeText(`Time: ${seconds} sec.`, 10, 80);
 
             // Player movement
-            player.moveX *= friction
-            player.x += player.moveX
+            playerSprite.moveX *= friction
+            playerSprite.x += playerSprite.moveX
             
             // actual movement
             if(a){
-                player.x -= 1;
-                player.moveX -= acceleration
+                playerSprite.x -= 1;
+                playerSprite.moveX -= acceleration
                 
             }
             if(d){
-                player.x += 1;
-                player.moveX += acceleration
+                playerSprite.x += 1;
+                playerSprite.moveX += acceleration
             }
             
-            if (player.x < 0) {
-                player.x = 0
+            if (playerSprite.x < 0) {
+                playerSprite.x = 0
             }
-            if (player.x > canvas.width - player.width) {
-                player.x = canvas.width - player.width
+            if (playerSprite.x > canvas.width - 60) {
+                playerSprite.x = canvas.width - 60
             }
 
             break;
@@ -386,7 +542,7 @@ function game() {
             if (enter) {
                 seconds = 0;
                 storedPowerUp = "none"
-                player.color = 'black';
+                playerSprite.image = document.getElementById('whiteCar');
                 storedPowerUpColor = 'white';
                 switchScenes("game");
                 
@@ -394,7 +550,7 @@ function game() {
             if (escape) {
                 seconds = 0;
                 storedPowerUp = "none"
-                player.color = 'black';
+                playerSprite.image = document.getElementById('whiteCar');
                 storedPowerUpColor = 'white';
                 switchScenes("title");
             }
