@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>HTML & JavaScript Final Assignment</title>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body>
+        <div id="top">
+            <h1>RETURN TO SHOOTER</h1>
+            <p><a href="../assignmentsIndex.html">Back to Assignment Index</a></p>
+        </div>
+        <div>
+            <canvas id="canvas" width="1200" height="700" style="border: 5px solid black;"></canvas>
+        </div>
+        <!-- Figure out how to align the controls to the right of the canvas -->
+        <div id="controls">
+            <p>CONTROLS:</p>
+            <p><b>ARROW KEYS</b> for MOVEMENT</p>
+            <p><b>X</b> to STORE ENEMY BULLETS</p>
+            <p><b>Z</b> to SHOOT STORED BULLETS</p>
+            <p><b>C</b> to DASH</p>
+        </div>
+        <img src="images/playerplaceholder.png" alt="black-outlined, green triangle. Player placeholder sprite." id="playerShipPlaceholder" style="display: none;">
+        <script src="scripts/controls.js"></script>
+        <script src="scripts/script.js"></script>
+    </body>
+</html>

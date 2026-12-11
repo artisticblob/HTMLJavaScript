@@ -1,0 +1,10 @@
+/* Unsure of how to do this yet; pretty much just want the canvas and the controls next to each other, and then the title on the top */
+/* div{
+    display:flex;
+    justify-content: center;
+    align-items: center;
+} */
+
+body{
+    overflow-y: hidden;
+}
