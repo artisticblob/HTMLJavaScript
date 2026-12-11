@@ -14,9 +14,14 @@ var states = "game";
 var starCount = 50;
 var stars = [];
 
+    // Defining play area/HUD area
+var hudHeight = 100;
+var playArea = {tlx:0, tly:0, brx:canvas.width, bry:(canvas.height - hudHeight), width:canvas.width, height:(canvas.height - hudHeight)};
+var hudArea = {tlx:0, tly:(canvas.height - hudHeight), brx:canvas.width, bry:canvas.height, width:canvas.width, height:hudHeight};
+
     // Player
 var startPoint = {x:100,y:(canvas.height/2)};
-var player = {image:document.getElementById("playerShipPlaceholder"), x:1, y:1, moveX:0, moveY:0};
+var player = {image:document.getElementById("playerShipPlaceholder"), x:1, y:1, moveX:0, moveY:0, height:50, width:30};
 var acceleration = 0.5;
 var friction = 0.95;
 
@@ -24,6 +29,7 @@ var ammo = 0;
 var health = 3;
 var score = 0;
 
+var shootCooldown = 0;
 var blockerTimer = 0;
 
 // Functions
@@ -52,21 +58,36 @@ function createBGStar(){
 for (var i = 0; i < starCount; i++) {
     stars[i] = createBGStar();
     stars[i].x = Math.random() * canvas.width;
-    stars[i].y = Math.random() * canvas.height;
+    stars[i].y = Math.random() * playArea.height;
     stars[i].radius = Math.random() * 10;
     stars[i].color = "black";
 }
 
-    // Bullet Blocking
-function spawnBlocker(){
-    
+    // Shooting bullets
+function playerShoot(){
+    ctx.fillStyle = "lime";
+    ctx.fillRect((player.width + 5), (player.height + (player.height/2) - 5), canvas.width, 10)
 }
 
+    // Bullet blocking
 function blockBullets(){
+    // draw area visual
     // detect area
     // if bullets are in area and x is true,
         // delete bullet
         // add one to ammo counter
+}
+
+    // Drawing hp
+function drawHealthPoint(xOffset){
+    var hitPointBar = {
+        x: 0,
+        y: 0,
+        width: 20,
+        height: 40
+    }
+    ctx.fillStyle = "red";
+    ctx.fillRect((hudArea.tlx + xOffset), (hudArea.bry - 40), 20, 40)
 }
 
 // Pre-game setup
@@ -116,9 +137,27 @@ function game () {
             player.x += player.moveX
             player.y += player.moveY
 
-            // Blocker code
-            if(x){
+            // Shoot cooldown decrementer
+            if(shootCooldown > 0){
+                shootCooldown--
+                console.log(`Current Cooldown: ${shootCooldown}`)
+            }
 
+            // temporary "reload" code
+            if(x && ammo < 5){
+                ammo = 5
+                console.log(ammo)
+            }
+
+            // Firing bullet code
+            if(z && ammo > 0 && shootCooldown === 0){
+                console.log(`Bullet shot!`)
+                ammo--
+                shootCooldown = 10
+                console.log(`Ammo count has been reduced to ${ammo}!`)
+            }
+            else if(z && ammo === 0 && shootCooldown === 0){
+                console.log("No bullets to shoot.")
             }
 
         // Drawing background
@@ -128,15 +167,30 @@ function game () {
                 stars[i].x--;
                 if (stars[i].x < 0  - stars[i].radius * 2) {
                     stars[i].x = canvas.width + 10 + (Math.random() * (stars[i].radius * 2))
-                    stars[i].y = (Math.random() * canvas.height)
+                    stars[i].y = (Math.random() * playArea.height)
                 }
             }
         // Drawing bullets
         
         // Drawing player/enemies
             // Spawning player
-            ctx.drawImage(player.image, player.x, player.y, 50, 30)
+            ctx.drawImage(player.image, player.x, player.y, player.height, player.width)
             
+            
+            // HUD divider
+            // Drawing HUD
+                // HUD background
+                ctx.fillStyle = "black"
+                ctx.fillRect(hudArea.tlx, hudArea.tly, hudArea.width, hudArea.height)
+
+                // HUD text & graphics
+                ctx.fillStyle = "white";
+                ctx.font = "40px pikselator";
+                ctx.fillText(`HP:`, (hudArea.tlx + 10), (hudArea.tly + 35));
+                drawHealthPoint(10)
+                drawHealthPoint(30)
+                drawHealthPoint(50)
+
             break;
         // Game-over screen code
         case "gameover":

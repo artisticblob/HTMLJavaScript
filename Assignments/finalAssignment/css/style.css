@@ -5,6 +5,21 @@
     align-items: center;
 } */
 
+@font-face {
+    font-family: GBFont;
+    src: url(../fonts/earlyGameboy.ttf);
+}
+
+@font-face {
+    font-family: pikselator;
+    src: url(../fonts/Pikselator\ Wide.ttf);
+}
+
+@font-face {
+    font-family: thirdFont;
+    src: url(../fonts/04B_09__.TTF);
+}
+
 body{
     overflow-y: hidden;
 }
