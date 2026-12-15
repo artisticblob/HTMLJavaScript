@@ -125,18 +125,18 @@ function blockBullets(){
         // add one to ammo counter
 };
 // Play with this later
-//     // Collision function
-// function collision(obj1, obj2){
-//     if(
-//         obj1.x < obj2.x + obj2.width && 
-//         obj1.x + obj1.width > obj2.x && 
-//         obj1.y < obj2.y + obj2.height && 
-//         obj1.y + obj1.height > obj2.y
-//     ){
-//         console.log("A collision has occurred!")
-//         return true
-//     }
-// }
+    // Collision function
+function collision(obj1, obj2){
+    if(
+        obj1.x < obj2.x + obj2.width && 
+        obj1.x + obj1.width > obj2.x && 
+        obj1.y < obj2.y + obj2.height && 
+        obj1.y + obj1.height > obj2.y
+    ){
+        console.log("A collision has occurred!")
+        return true
+    }
+}
 
 // Pre-game setup
 player.x = startPoint.x;
@@ -185,8 +185,15 @@ function game () {
             player.x += player.moveX
             player.y += player.moveY
 
-            // Blocker code (placeholder; functions like a reload)
+            // Blocker function
             if(x){
+                var bulletBlocker = {
+                    
+                }
+            }
+
+            // Dev reload function; sets player to 3 ammo
+            if(v){
                 ammo = 3
                 console.log("Set ammo to: 3!")
             }
@@ -267,8 +274,11 @@ function game () {
             ctx.drawImage(enemy.image, waveSlot6.x, waveSlot6.y, enemy.width, enemy.height)
             
         // Drawing HUD
-            ctx.fillStyle = "gray";
+            ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
             ctx.fillRect(hudArea.tlx, hudArea.tly, canvas.width, hudArea.bry);
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(hudArea.tlx, hudArea.tly, canvas.width, hudArea.bry)
             ctx.fillStyle = "white";
             ctx.font = "30px arcadeFont";
             ctx.fillText("HP:", hudArea.tlx + 15, hudArea.tly + 38)
@@ -281,11 +291,13 @@ function game () {
             if(health >= 3){
                 ctx.drawImage(healthPip.image, hudArea.tlx + (healthPip.width * 2), hudArea.tly + 50)
             }
-            // Grab fonts from DaFont and add:
-                // HP (three bars, left)
-                // Ammo (simple number, middle)
-                // Score (simple number, right)
 
+            // Text spacing variable
+            var hTS = 100
+            ctx.fillText("AMMO:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS, hudArea.tly + 38)
+            ctx.fillText("WAVE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38)
+            ctx.fillText("SCORE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38)
+            
             break;
         // Game-over screen code
         case "gameover":
