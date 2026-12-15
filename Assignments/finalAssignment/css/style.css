@@ -8,3 +8,28 @@
 body{
     overflow-y: hidden;
 }
+
+@font-face{
+    font-family: arcadeFont;
+    src: url(../fonts/PublicPixel.ttf);
+}
+
+@font-face{
+    font-family: cutepixel;
+    src: url(../fonts/CutePixel.ttf);
+}
+
+@font-face{
+    font-family: pixelmaz;
+    src: url(../fonts/pixel_maz.ttf);
+}
+
+@font-face{
+    font-family: pixelade;
+    src: url(../fonts/PIXELADE.TTF);
+}
+
+@font-face{
+    font-family: reppixel;
+    src: url(../font/reppixel.ttf);
+}

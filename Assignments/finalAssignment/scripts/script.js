@@ -70,6 +70,14 @@ var waveEnemyCount = 3;
 // Increment waveEnemyCount by 2 per wave reached
 var enemyMaxPerWave = 7;
 
+    // HP thing
+var healthPip = {
+    x: 0,
+    y: 0,
+    width: 32,
+    height: 42,
+    image: document.getElementById("hpPip")
+}
 
 // Functions
     // Scene-switcher
@@ -116,6 +124,19 @@ function blockBullets(){
         // delete bullet
         // add one to ammo counter
 };
+// Play with this later
+//     // Collision function
+// function collision(obj1, obj2){
+//     if(
+//         obj1.x < obj2.x + obj2.width && 
+//         obj1.x + obj1.width > obj2.x && 
+//         obj1.y < obj2.y + obj2.height && 
+//         obj1.y + obj1.height > obj2.y
+//     ){
+//         console.log("A collision has occurred!")
+//         return true
+//     }
+// }
 
 // Pre-game setup
 player.x = startPoint.x;
@@ -192,6 +213,13 @@ function game () {
                 console.log("Hey dummy, you're outta ammo!")
             }
 
+            // Death code
+            if(health === 0){
+                // play some kinda explosion animation & sound
+                switchScenes("gameover")
+            }
+
+
         // Drawing background
         
         // Black background
@@ -211,7 +239,7 @@ function game () {
                     stars[i].size = stars[i].size * stars[i].scale
                 }
             }
-            // Drawing bullets
+            // Drawing bullets & checking collision
             for(var d = playerBullets.length -1; d >= 0; d--){
                 var bullet = playerBullets[d];
                 
@@ -222,6 +250,7 @@ function game () {
                     console.log("Bullet left screen and was deleted.")
                     continue;
                 }
+                
                 ctx.drawImage(bullet.image, bullet.x, bullet.y, bullet.width, bullet.height)
             }
 
@@ -238,8 +267,20 @@ function game () {
             ctx.drawImage(enemy.image, waveSlot6.x, waveSlot6.y, enemy.width, enemy.height)
             
         // Drawing HUD
-            ctx.fillStyle = "black"
-            ctx.fillRect(hudArea.tlx, hudArea.tly, canvas.width, hudArea.bry)
+            ctx.fillStyle = "gray";
+            ctx.fillRect(hudArea.tlx, hudArea.tly, canvas.width, hudArea.bry);
+            ctx.fillStyle = "white";
+            ctx.font = "30px arcadeFont";
+            ctx.fillText("HP:", hudArea.tlx + 15, hudArea.tly + 38)
+            if(health >= 1){
+                ctx.drawImage(healthPip.image, hudArea.tlx, hudArea.tly + 50)
+            }
+            if(health >= 2){
+                ctx.drawImage(healthPip.image, hudArea.tlx + healthPip.width, hudArea.tly + 50)
+            }
+            if(health >= 3){
+                ctx.drawImage(healthPip.image, hudArea.tlx + (healthPip.width * 2), hudArea.tly + 50)
+            }
             // Grab fonts from DaFont and add:
                 // HP (three bars, left)
                 // Ammo (simple number, middle)
