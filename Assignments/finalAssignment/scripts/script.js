@@ -3,7 +3,7 @@
 Questions for tomorrow:
     - how to do collision function
     
-    To-Do:
+To-Do:
     - enemy spawning/wave systems
         - enemies spawn six at a time into associated "zones"
             - if statement to check if there are more than six enemies in the "enemiesLeftInWave" variable
@@ -16,6 +16,10 @@ Questions for tomorrow:
         - implement into enemy bullet code (enemy bullet/blocker & enemy bullet/player interactions)
     - proper sprites (references like galaga and whatnot, just make this look right)
         - idea: red game over screen with a black version of the ship sprite broken in pieces and a bullet on the other side of it?
+
+Potential Changes?
+    - Make the movement speed tighter?
+        - Like, essentially remove the slipperyness of the movement to have more arcade-y controls (acceleration is nonexistent)
 
 */
 // Simple setup
@@ -45,11 +49,11 @@ var starsExtra = [];
 var startPoint = {x:100,y:(canvas.height/2)};
 var player = {
     image:document.getElementById("playerSprite"),
-    x:1,
-    y:1,
+    x:0,
+    y:0,
     moveX:0,
     moveY:0,
-    width: 64,
+    width: 66,
     height: 36,
     invulnerable: false
 };
@@ -307,7 +311,7 @@ function game () {
             // Blocker function
             if(blockerTimer != 180){
                 if(x && blockerCooldownTimer === 0 && blockerTimer < 180){
-                    ctx.drawImage(blocker.image, (player.x + player.width), (player.y + (player.height/2) - (blocker.height/2)))
+                    ctx.drawImage(blocker.image, (player.x + player.width + 5), (player.y + (player.height/2) - (blocker.height/2)))
                     blockerTimer++                
                 }
                 if(x == false && blockerTimer < 180 && blockerTimer > 0){
@@ -403,7 +407,7 @@ function game () {
             player.x += player.moveX
             player.y += player.moveY
 
-            // Dev reload function; sets player to 3 ammo
+            // Dev reload function
             if(v){
                 ammo += 10
                 console.log(`Set ammo to: ${ammo}!`)
@@ -438,10 +442,10 @@ function game () {
 
             if(z && playerShootCooldown === 0 && ammo > 0){
                 playerBullets.push({
-                    x:player.x + player.width,
-                    y:player.y + ((player.height/5)*3),
-                    width: ((64/4)*3),
-                    height: ((14/4)*3),
+                    x:player.x + player.width - 30,
+                    y:player.y + ((player.height/5)*3.5),
+                    width: ((64/2)),
+                    height: ((14/2)),
                     speed: 32,
                     image:document.getElementById("playerBullet")
                 });
@@ -480,15 +484,18 @@ function game () {
             ctx.fillStyle = "red";
             ctx.fillRect(0, 0, canvas.width, canvas.height)
 
+            ctx.drawImage(document.getElementById("deathScreenShip"), ((canvas.width/2) - (190/2)), ((canvas.height/3) - 80))
+            ctx.drawImage(document.getElementById("deathScreenBullet"), ((canvas.width/2) - 220), ((canvas.height/3) - 26), 160/2, 35/2)
+
             ctx.fillStyle = "white";
             ctx.font = "30px arcadeFont";
             let gameoverText1 = "GAME OVER";
-            ctx.fillText(gameoverText1, canvas.width / 2 - (ctx.measureText(gameoverText1).width / 2), canvas.height / 2 - 20);
+            ctx.fillText(gameoverText1, canvas.width / 2 - (ctx.measureText(gameoverText1).width / 2), canvas.height / 2 + 40);
             let gameoverText2 = "Press Z to Retry";
             let gameoverText3 = "Press X to go to Menu";
             ctx.font = "20px arcadeFont";
-            ctx.fillText(gameoverText2, canvas.width / 3, canvas.height / 2 + 80);
-            ctx.fillText(gameoverText3, canvas.width / 3, canvas.height / 2 + 120);
+            ctx.fillText(gameoverText2, canvas.width / 3, canvas.height / 2 + 120);
+            ctx.fillText(gameoverText3, canvas.width / 3, canvas.height / 2 + 160);
 
             /*
             make the gameplay screen freeze until you press z by making every function of the game stop when you die (via a variable)?
