@@ -352,9 +352,6 @@ function game () {
                 ctx.drawImage(bullet.image, bullet.x, bullet.y, bullet.width, bullet.height)
             }
 
-            // Temporary
-            ctx.drawImage(enemy.image, (canvas.width/4)*3, playArea.height/2)
-
             // Blocker function
             if(player.isDead == false){
                 if(blockerTimer != 180){
@@ -388,6 +385,19 @@ function game () {
             // Spawning player
             ctx.drawImage(player.image, player.x, player.y, player.width, player.height)
             
+            // Enemies
+            for (var e = 0; e < enemies.length; e++) {
+                enemies[e].drawStar();
+                enemies[e].x -= 0.5;
+                if (enemies[e].x < -(enemies[e].size)) {
+                    enemies[e].x = canvas.width + 10 + (Math.random() * enemies[e].size)
+                    enemies[e].y = (Math.random() * playArea.bry)
+                    enemies[e].size = 32
+                    enemies[e].scale = rand(0.3, 1.8)
+                    enemies[e].size = enemies[e].size * enemies[e].scale
+                }
+            }
+
         // Drawing HUD
             ctx.fillStyle = "black";
             ctx.fillRect(hudArea.tlx, hudArea.tly, canvas.width, hudArea.bry);
