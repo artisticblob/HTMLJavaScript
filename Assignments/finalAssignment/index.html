@@ -7,20 +7,44 @@
         <link rel="stylesheet" href="css/style.css">
     </head>
     <body>
-        <div id="top">
-            <h1>RETURN TO SHOOTER</h1>
-            <p><a href="../assignmentsIndex.html">Back to Assignment Index</a></p>
-        </div>
-        <div>
-            <canvas id="canvas" width="1200" height="700" style="border: 10px solid black;"></canvas>
+        <div class="top">
+            <div class="starIMG">
+                <img src="images/star2.png" alt="Pixelated star">
+            </div>
+            <div id="top">
+                <h1>RETURN TO SHOOTER</h1>
+                <p><a href="../assignmentsIndex.html">Back to Assignment Index</a></p>
+            </div>
+            <div class="starIMG">
+                <img src="images/star2.png" alt="Pixelated star">
+            </div>
         </div>
         <!-- Figure out how to align the controls to the right of the canvas -->
-        <div id="controls">
-            <p>CONTROLS:</p>
-            <p><b>ARROW KEYS</b> for MOVEMENT</p>
-            <p><b>X</b> to STORE ENEMY BULLETS</p>
-            <p><b>Z</b> to SHOOT STORED BULLETS</p>
-            <p><b>C</b> to DASH</p>
+        <div class="container">
+            <div>
+                <canvas id="canvas" width="1200" height="700" style="border: 2px solid white;"></canvas>
+            </div>
+            <div id="controls">
+                <p>CONTROLS:</p>
+                <br>
+                <hr>
+                <p>ARROW KEYS for MOVEMENT</p>
+                <p>X to STORE ENEMY BULLETS</p>
+                <p>Z to SHOOT STORED BULLETS</p>
+                <p>C to DASH</p>
+                <hr>
+                <br>
+                <p>"RETURN TO SHOOTER" is a game about using your enemies' bullets against them.</p>
+                <p>As you BLOCK enemy bullets, you gain AMMO. Use your AMMO carefully, though; you only have so much!</p>
+                <p>SHOOTING costs one AMMO.</p>
+                <p>DASHING costs two AMMO.</p>
+                <p>Make your way through waves of enemies to get as much SCORE as you can!</p>
+                <br>
+                <hr>
+                <p>Made by: Colton Sylvia</p>
+                <p>Made FOR: HTML and JavaScript (final project)</p>
+                <br>
+            </div>
         </div>
         <img src="images/playerPlaceholder2.png" alt="Player placeholder sprite" id="playerSprite" style="display: none;">
         <img src="images/enemyPlaceholder.png" alt="Enemy placeholder sprite" id="enemySprite" style="display: none;">

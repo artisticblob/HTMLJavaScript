@@ -1,7 +1,26 @@
-// Questions for tomorrow:
-    // How to do collision function
-    // How to make something appear in front of me if I have "x" pressed
 
+/*
+Questions for tomorrow:
+    - how to do collision function
+    
+    To-Do:
+    - make player collide with screen (and limit the space they can move on the left/right sides)
+    - enemy spawning/wave systems
+        - enemies spawn six at a time into associated "zones"
+            - if statement to check if there are more than six enemies in the "enemiesLeftInWave" variable
+                - if more than six are detected, spawn in all slots, don't bother randomizing
+                - if less than six are detected, spawn in randomized slots
+        - waves have a linearly increasing amount of enemies in them (+2 per wave beaten)
+        - when player beats all enemies in the current wave, small cooldown before next wave appears
+    - fix dashing oh my god it sucks right now
+        - when c is pressed, change the direction to the intended movement direction (movingUp/movingDown) and then multiply it by 3?
+    - collision
+        - implement into player bullet code (bullet/enemy interaction)
+        - implement into enemy bullet code (enemy bullet/blocker & enemy bullet/player interactions)
+    - proper sprites (references like galaga and whatnot, just make this look right)
+    - HTML formatting (make the page look nice)
+
+*/
 // Simple setup
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -32,9 +51,13 @@ var player = {
     moveX:0,
     moveY:0,
     width: 64,
-    height: 36
+    height: 36,
+    movingUp: false,
+    movingDown: false,
+    invulnerable: false
 };
 
+var dashCooldown = 0;
 var acceleration = 0.4;
 var friction = 0.95;
 
@@ -50,6 +73,8 @@ var blocker = {
     height: 64
 }
 
+var blockerOnCooldown = false;
+var blockerCooldownTimer = 0;
 var blockerTimer = 0;
 
 // Enemies
@@ -146,7 +171,6 @@ for (var i = 0; i < starCount; i++) {
 function collision(thing1, thing2){
     console.log(`The "collision" function has been called!`)
     console.log(`object 1's x position is: ${thing1.x}!`)
-    console.log(`object 2's x position is: ${thing2.x}!`)
     if(
         thing1.x < thing2.x + thing2.width && 
         thing1.x + thing1.width > thing2.x && 
@@ -226,9 +250,37 @@ function game () {
             }
 
             // Blocker function
-            if(x){
-                ctx.drawImage(blocker.image, (player.x + player.width), (player.y + (player.height/2) - (blocker.height/2)))
+            if(blockerTimer != 180){
+                if(x && blockerCooldownTimer === 0 && blockerTimer < 180){
+                    ctx.drawImage(blocker.image, (player.x + player.width), (player.y + (player.height/2) - (blocker.height/2)))
+                    blockerTimer++                
+                }
+                if(x == false && blockerTimer < 180 && blockerTimer > 0){
+                    blockerTimer--
+                }
             }
+            else if(blockerTimer === 180 && blockerOnCooldown == false){
+                blockerCooldownTimer = 300
+                blockerOnCooldown = true
+                // "powering down" noise
+            }
+            else if(blockerCooldownTimer > 0 && blockerOnCooldown == true){
+                blockerCooldownTimer--
+            }
+            else if(blockerCooldownTimer === 0 && blockerOnCooldown == true){
+                blockerOnCooldown = false
+                blockerTimer = 0
+                // "powering up" noise
+            }
+
+            // if(x && blockerTimer < 300 && blockerOnCooldown == false){
+            //     ctx.drawImage(blocker.image, (player.x + player.width), (player.y + (player.height/2) - (blocker.height/2)))
+            //     blockerTimer++
+            // }
+
+            // if((x == false || blockerOnCooldown == true) && blockerTimer > 0){
+            //     blockerTimer--
+            // }
 
             
         // Drawing player/enemies
@@ -265,11 +317,27 @@ function game () {
             // Text spacing variable
             var hTS = 100
             ctx.fillText("AMMO:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS, hudArea.tly + 38)
+            ctx.fillText(`${ammo}`, hudArea.tlx + 15 + ctx.measureText(`HP:`).width + hTS, hudArea.tly + 38 + 45)
             ctx.fillText("WAVE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38)
+            ctx.fillText(`${wave}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38 + 45)
             ctx.fillText("SCORE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38)
+            ctx.fillText(`${score}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38 + 45)
         
         // Functional code
             // Moving player
+            if(up){
+                player.movingUp = true
+                player.movingDown = false
+            }
+            else if(down){
+                player.movingUp = false
+                player.movingDown = true
+            }
+            else{
+                player.movingUp = false
+                player.movingDown = false
+            }
+
             if(up){
                 player.moveY -= acceleration
             }
@@ -291,8 +359,28 @@ function game () {
 
             // Dev reload function; sets player to 3 ammo
             if(v){
-                ammo = 3
-                console.log("Set ammo to: 3!")
+                ammo += 10
+                console.log(`Set ammo to: ${ammo}!`)
+            }
+
+            // Dash code (hopefully)
+            var dashSpeed = 3
+            if(dashCooldown > 0){
+                dashCooldown--
+            }
+
+            if(c && (up || down) && ammo > 2 && dashCooldown === 0){
+                ammo-=2;
+                dashCooldown = 60;
+                if(up){
+                    console.log(`Dashed UP with ${ammo} ammo remaining!`)
+                    // player.moveY -= player.moveY*-dashSpeed
+                }
+                else if (down){
+                    console.log(`Dashed DOWN with ${ammo} ammo remaining!`)
+                    // player.moveY += player.moveY*dashSpeed
+                }
+
             }
 
             // Shooting code
@@ -328,6 +416,18 @@ function game () {
                 waveCooldown--
             }
             
+            // Debug text
+            ctx.fillStyle = "white";
+            ctx.font = "8px arcadeFont";
+            ctx.fillText(`movingUp? ${player.movingUp}`, player.x, player.y + player.height + 10)
+            ctx.fillText(`movingDown? ${player.movingDown}`, player.x, player.y + player.height + 20)
+            ctx.fillText(`dashCooldown: ${dashCooldown}`, player.x, player.y + player.height + 30)
+            ctx.fillText(`playerShootCooldown: ${playerShootCooldown}`, player.x, player.y + player.height + 40)
+            ctx.fillText(`blockerTimer: ${blockerTimer}`, player.x, player.y + player.height + 50)
+            ctx.fillText(`blockerCooldownTimer: ${blockerCooldownTimer}`, player.x, player.y + player.height + 60)
+            ctx.fillText(`blockerOnCooldown? ${blockerOnCooldown}`, player.x, player.y + player.height + 70)
+            ctx.fillText(`invulnerable? ${player.invulnerable}`, player.x, player.y + player.height + 80)
+
             break;
         // Game-over screen code
         case "gameover":
