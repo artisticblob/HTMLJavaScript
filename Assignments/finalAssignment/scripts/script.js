@@ -4,7 +4,6 @@ Questions for tomorrow:
     - how to do collision function
     
     To-Do:
-    - make player collide with screen (and limit the space they can move on the left/right sides)
     - enemy spawning/wave systems
         - enemies spawn six at a time into associated "zones"
             - if statement to check if there are more than six enemies in the "enemiesLeftInWave" variable
@@ -12,13 +11,11 @@ Questions for tomorrow:
                 - if less than six are detected, spawn in randomized slots
         - waves have a linearly increasing amount of enemies in them (+2 per wave beaten)
         - when player beats all enemies in the current wave, small cooldown before next wave appears
-    - fix dashing oh my god it sucks right now
-        - when c is pressed, change the direction to the intended movement direction (movingUp/movingDown) and then multiply it by 3?
     - collision
         - implement into player bullet code (bullet/enemy interaction)
         - implement into enemy bullet code (enemy bullet/blocker & enemy bullet/player interactions)
     - proper sprites (references like galaga and whatnot, just make this look right)
-    - HTML formatting (make the page look nice)
+        - idea: red game over screen with a black version of the ship sprite broken in pieces and a bullet on the other side of it?
 
 */
 // Simple setup
@@ -31,7 +28,7 @@ var timer = setInterval(game, fps);
 // Variables
     // State setter
 var states = ["title", "game", "gameover"];
-var states = "game";
+var states = "gameover";
 
     // Screen space allotment
 var hudHeight = 100;
@@ -41,6 +38,8 @@ var hudArea = {tlx:0, tly:canvas.height - hudHeight, brx:canvas.width, bry:canva
     // Star stuff
 var starCount = 50;
 var stars = [];
+var starCountExtra = 50;
+var starsExtra = [];
 
     // Player
 var startPoint = {x:100,y:(canvas.height/2)};
@@ -52,8 +51,6 @@ var player = {
     moveY:0,
     width: 64,
     height: 36,
-    movingUp: false,
-    movingDown: false,
     invulnerable: false
 };
 
@@ -152,11 +149,31 @@ function createBGStar(){
     star.size = star.size * star.scale
     return star;
 };
+function createBGStarExtra(){
+    var starExtra = {
+        x: 0,
+        y: 0,
+        size: 32,
+        scale: 1,
+        image:document.getElementById("starBigger"),
+        drawStarstarExtra: function () {
+            ctx.drawImage(starExtra.image, starExtra.x, starExtra.y, starExtra.size, starExtra.size)
+        },
+    }
+    starExtra.scale = rand(0.3, 1.8)
+    starExtra.size = starExtra.size * starExtra.scale
+    return starExtra;
+};
 
 for (var i = 0; i < starCount; i++) {
     stars[i] = createBGStar();
     stars[i].x = Math.random() * canvas.width;
     stars[i].y = Math.random() * canvas.height;
+};
+for (var p = 0; p < starCount; p++) {
+    starsExtra[p] = createBGStarExtra();
+    starsExtra[p].x = Math.random() * canvas.width;
+    starsExtra[p].y = Math.random() * canvas.height;
 };
 
     // Bullet Blocking
@@ -192,7 +209,33 @@ function game () {
     switch(states) {
         // Title screen code
         case "title":
-            ctx.fillStyle = 'black';
+            for (var i = 0; i < stars.length; i++) {
+                stars[i].drawStar();
+                stars[i].x -= 0.5;
+                if (stars[i].x < -(stars[i].size)) {
+                    stars[i].x = canvas.width + 10 + (Math.random() * stars[i].size)
+                    stars[i].y = (Math.random() * playArea.bry)
+                    stars[i].size = 32
+                    stars[i].scale = rand(0.3, 1.8)
+                    stars[i].size = stars[i].size * stars[i].scale
+                }
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            for (var p = 0; p < stars.length; p++) {
+                starsExtra[p].drawStarstarExtra();
+                starsExtra[p].x--;
+                if (starsExtra[p].x < -(starsExtra[p].size)) {
+                    starsExtra[p].x = canvas.width + 10 + (Math.random() * starsExtra[p].size)
+                    starsExtra[p].y = (Math.random() * playArea.bry)
+                    starsExtra[p].size = 32
+                    starsExtra[p].scale = rand(0.3, 1.8)
+                    starsExtra[p].size = starsExtra[p].size * starsExtra[p].scale
+                }
+            }
+
+            // Title Text
+            ctx.fillStyle = 'white';
             ctx.font = "50px arcadeFont";
             let titleText = "RETURN TO SHOOTER";
             ctx.fillText(titleText, canvas.width / 2 - (ctx.measureText(titleText).width / 2), canvas.height / 2 - 20);
@@ -205,21 +248,19 @@ function game () {
                 switchScenes("game");
             }
 
+            /*
+            Make the titlescreen scroll stars (2 levels of depth w/ a semitransparent black square in between?) 
+            */
+
             break;
         // Game screen code
         case "game":
-        // Drawing background
-        
-        // Black background
-        ctx.fillStyle = "black";
-        ctx.fillRect(0, 0, canvas.width, canvas.height)
         
         // Drawing stars and moving them left; when off left of screen, star vanishes and is set to a random pos just off the right of the screen
-        for (var i = 0; i < stars.length; i++) {
+            for (var i = 0; i < stars.length; i++) {
                 stars[i].drawStar();
-                stars[i].x--;
+                stars[i].x -= 0.5;
                 if (stars[i].x < -(stars[i].size)) {
-                    // console.log(stars[i].size)
                     stars[i].x = canvas.width + 10 + (Math.random() * stars[i].size)
                     stars[i].y = (Math.random() * playArea.bry)
                     stars[i].size = 32
@@ -227,6 +268,20 @@ function game () {
                     stars[i].size = stars[i].size * stars[i].scale
                 }
             }
+            ctx.fillStyle = "rgba(0,0,0,0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            for (var p = 0; p < stars.length; p++) {
+                starsExtra[p].drawStarstarExtra();
+                starsExtra[p].x--;
+                if (starsExtra[p].x < -(starsExtra[p].size)) {
+                    starsExtra[p].x = canvas.width + 10 + (Math.random() * starsExtra[p].size)
+                    starsExtra[p].y = (Math.random() * playArea.bry)
+                    starsExtra[p].size = 32
+                    starsExtra[p].scale = rand(0.3, 1.8)
+                    starsExtra[p].size = starsExtra[p].size * starsExtra[p].scale
+                }
+            }
+
             // Drawing bullets & checking collision
             for(var d = playerBullets.length -1; d >= 0; d--){
                 var bullet = playerBullets[d];
@@ -272,16 +327,6 @@ function game () {
                 blockerTimer = 0
                 // "powering up" noise
             }
-
-            // if(x && blockerTimer < 300 && blockerOnCooldown == false){
-            //     ctx.drawImage(blocker.image, (player.x + player.width), (player.y + (player.height/2) - (blocker.height/2)))
-            //     blockerTimer++
-            // }
-
-            // if((x == false || blockerOnCooldown == true) && blockerTimer > 0){
-            //     blockerTimer--
-            // }
-
             
         // Drawing player/enemies
             // Spawning player
@@ -324,20 +369,21 @@ function game () {
             ctx.fillText(`${score}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38 + 45)
         
         // Functional code
-            // Moving player
-            if(up){
-                player.movingUp = true
-                player.movingDown = false
+            // Screen boundaries
+            if(player.x < 0){
+                player.x = 0
             }
-            else if(down){
-                player.movingUp = false
-                player.movingDown = true
+            if(player.y < 0){
+                player.y = 0
             }
-            else{
-                player.movingUp = false
-                player.movingDown = false
+            if(player.x + player.width > canvas.width){
+                player.x = canvas.width - player.width
+            }
+            if(player.y + player.height > playArea.bry){
+                player.y = playArea.bry - player.height
             }
 
+            // Moving player
             if(up){
                 player.moveY -= acceleration
             }
@@ -364,7 +410,7 @@ function game () {
             }
 
             // Dash code (hopefully)
-            var dashSpeed = 3
+            var dashSpeed = 5
             if(dashCooldown > 0){
                 dashCooldown--
             }
@@ -374,11 +420,13 @@ function game () {
                 dashCooldown = 60;
                 if(up){
                     console.log(`Dashed UP with ${ammo} ammo remaining!`)
-                    // player.moveY -= player.moveY*-dashSpeed
+                    player.moveY = Math.abs(player.moveY) * -1
+                    player.moveY = player.moveY -= dashSpeed
                 }
                 else if (down){
                     console.log(`Dashed DOWN with ${ammo} ammo remaining!`)
-                    // player.moveY += player.moveY*dashSpeed
+                    player.moveY = Math.abs(player.moveY)
+                    player.moveY = player.moveY += dashSpeed
                 }
 
             }
@@ -419,19 +467,34 @@ function game () {
             // Debug text
             ctx.fillStyle = "white";
             ctx.font = "8px arcadeFont";
-            ctx.fillText(`movingUp? ${player.movingUp}`, player.x, player.y + player.height + 10)
-            ctx.fillText(`movingDown? ${player.movingDown}`, player.x, player.y + player.height + 20)
-            ctx.fillText(`dashCooldown: ${dashCooldown}`, player.x, player.y + player.height + 30)
-            ctx.fillText(`playerShootCooldown: ${playerShootCooldown}`, player.x, player.y + player.height + 40)
-            ctx.fillText(`blockerTimer: ${blockerTimer}`, player.x, player.y + player.height + 50)
-            ctx.fillText(`blockerCooldownTimer: ${blockerCooldownTimer}`, player.x, player.y + player.height + 60)
-            ctx.fillText(`blockerOnCooldown? ${blockerOnCooldown}`, player.x, player.y + player.height + 70)
-            ctx.fillText(`invulnerable? ${player.invulnerable}`, player.x, player.y + player.height + 80)
+            ctx.fillText(`dashCooldown: ${dashCooldown}`, player.x, player.y + player.height + 10)
+            ctx.fillText(`playerShootCooldown: ${playerShootCooldown}`, player.x, player.y + player.height + 20)
+            ctx.fillText(`blockerTimer: ${blockerTimer}`, player.x, player.y + player.height + 30)
+            ctx.fillText(`blockerCooldownTimer: ${blockerCooldownTimer}`, player.x, player.y + player.height + 40)
+            ctx.fillText(`blockerOnCooldown? ${blockerOnCooldown}`, player.x, player.y + player.height + 50)
+            ctx.fillText(`invulnerable? ${player.invulnerable}`, player.x, player.y + player.height + 60)
 
             break;
         // Game-over screen code
         case "gameover":
+            ctx.fillStyle = "red";
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+            ctx.fillStyle = "white";
             ctx.font = "30px arcadeFont";
+            let gameoverText1 = "GAME OVER";
+            ctx.fillText(gameoverText1, canvas.width / 2 - (ctx.measureText(gameoverText1).width / 2), canvas.height / 2 - 20);
+            let gameoverText2 = "Press Z to Retry";
+            let gameoverText3 = "Press X to go to Menu";
+            ctx.font = "20px arcadeFont";
+            ctx.fillText(gameoverText2, canvas.width / 3, canvas.height / 2 + 80);
+            ctx.fillText(gameoverText3, canvas.width / 3, canvas.height / 2 + 120);
+
+            /*
+            make the gameplay screen freeze until you press z by making every function of the game stop when you die (via a variable)?
+            dunno how I'd make the game over screen look other than the classic video game black screen with "GAME OVER" in big letters and maybe a "Z to retry" & "X to menu" under it?
+            */
+
             break;
     }
 }
