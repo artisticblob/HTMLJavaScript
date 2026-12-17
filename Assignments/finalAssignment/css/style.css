@@ -40,6 +40,7 @@ a{
 
 body{
     overflow-y: hidden;
+    overflow-x: hidden;
     text-align: center;
     font-family: arcadeFont;
     background-color: black;

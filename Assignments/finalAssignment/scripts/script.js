@@ -15,12 +15,26 @@ To-Do:
         - implement into player bullet code (bullet/enemy interaction)
         - implement into enemy bullet code (enemy bullet/blocker & enemy bullet/player interactions)
     - proper sprites (references like galaga and whatnot, just make this look right)
-        - idea: red game over screen with a black version of the ship sprite broken in pieces and a bullet on the other side of it?
+        - Sprites to draw:
+            - Enemy
+            - Boss Enemy
+            - Blocker field
+
 
 Potential Changes?
     - Make the movement speed tighter?
         - Like, essentially remove the slipperyness of the movement to have more arcade-y controls (acceleration is nonexistent)
 
+Collision ideas:
+    - each "object" (player, enemy, bullet, etc) has a "hitbox" property in their array
+        - use this information to inform a general collision check?
+    - individual hitbox collision checks (pretty much make a playerBullet/enemy collision check, an enemyBullet/player collision check, an enemyBullet/playerBlocker check, etc etc. REALLY not preferred)
+
+How to deal with enemies:
+    - Wave system with the "slots" that evenly space them?
+        - would take a minute to set up, may not even be worth it
+    - Random spawns on a cooldown once a certain limit has been reached?
+        - To make it more interesting, every arbitrary enemy milestone (20/40/60 etc), a "boss" enemy appears that give you more points and takes longer to defeat?
 */
 // Simple setup
 const canvas = document.getElementById('canvas');
@@ -31,8 +45,10 @@ var timer = setInterval(game, fps);
 
 // Variables
     // State setter
-var states = ["title", "game", "gameover"];
-var states = "gameover";
+var states = ["title", "game", "gameover", "credits"];
+var states = "game";
+var transitionInputBlocker = 0;
+var transitionBlockerTimer = 30
 
     // Screen space allotment
 var hudHeight = 100;
@@ -45,13 +61,23 @@ var stars = [];
 var starCountExtra = 50;
 var starsExtra = [];
 
+    // SFX
+var playerShoot = new Audio("sfx/playerShoot.wav");
+var playerDeath = new Audio("sfx/playerDeath.wav");
+var playerDash = new Audio("sfx/playerDash.wav");
+var playerBlockerRecharged = new Audio("sfx/playerBlockerRecharged.wav");
+var playerBlockerDepleted = new Audio("sfx/playerBlockerDepleted.wav");
+var playerBlockerActive = new Audio("sfx/playerBlockerActive.wav");
+
+var enemyDeath = new Audio("sfx/enemyDeath.wav");
+
     // Defining play area/HUD area
 var hudHeight = 100;
 var playArea = {tlx:0, tly:0, brx:canvas.width, bry:(canvas.height - hudHeight), width:canvas.width, height:(canvas.height - hudHeight)};
 var hudArea = {tlx:0, tly:(canvas.height - hudHeight), brx:canvas.width, bry:canvas.height, width:canvas.width, height:hudHeight};
 
     // Player
-var startPoint = {x:100,y:(canvas.height/2)};
+var startPoint = {x:100,y:(playArea.height/2)};
 var player = {
     image:document.getElementById("playerSprite"),
     x:0,
@@ -60,23 +86,28 @@ var player = {
     moveY:0,
     width: 66,
     height: 36,
-    invulnerable: false
+    invulnerable: false,
+    isDead: false,
+    ammo: 0,
+    health: 3,
+    score: 0,
+    enemiesKilled: 0,
+    hitbox: "placeholder"
 };
 
+var invulnerableTimer = 0;
 var dashCooldown = 0;
 var acceleration = 0.4;
 var friction = 0.95;
 
 var playerBullets = [];
 var playerShootCooldown = 0;
-var ammo = 0;
-var health = 3;
-var score = 0;
 
 var blocker = {
     image:document.getElementById("blocker"),
     width: 32,
-    height: 64
+    height: 64,
+    hitbox: "placeholder"
 }
 
 var blockerOnCooldown = false;
@@ -89,24 +120,32 @@ var enemy = {
     x:1,
     y:1,
     width: 64,
-    height: 36
+    height: 36,
+    shootCooldown: 0,
+    hitbox: function(obj){
+        if(
+            // checking left of the right
+            this.x < obj.x + obj.width &&
+            // checking right of the left
+            this.x + this.width > obj.x &&
+            //  checking above the bottom
+            this.y < obj.y + obj.height &&
+            // checking below the top
+            this.y + this.height > obj.y
+        ){
+            return true;
+        }
+        return false;
+    }
 };
 
-var enemyShootCooldown = 0;
-
-var waveSlot1 = {x:canvas.width - rand(80, 150), y:0 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-var waveSlot2 = {x:canvas.width - rand(80, 150), y:100 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-var waveSlot3 = {x:canvas.width - rand(80, 150), y:200 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-var waveSlot4 = {x:canvas.width - rand(80, 150), y:300 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-var waveSlot5 = {x:canvas.width - rand(80, 150), y:400 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-var waveSlot6 = {x:canvas.width - rand(80, 150), y:500 + rand(((enemy.height / 2) - 20), ((enemy.height / 2) + 20)), taken:false}
-
-
-var waveCooldown = 0;
-var wave = 1;
-var enemiesLeftInWave = 0;
 var maxEnemies = 3;
-
+var enemies = [];
+var wave = 0;
+var waveCooldown = 0;
+var enemyDeaths = 0;
+var wavesPassed = 0;
+var bossWaveNext = false;
 
     // HP thing
 var healthPip = {
@@ -185,29 +224,6 @@ for (var p = 0; p < starCount; p++) {
     starsExtra[p].y = Math.random() * canvas.height;
 };
 
-    // Bullet Blocking
-    function blockBullets(){
-    // detect area
-    // if bullets are in area and x is true,
-        // delete bullet
-        // add one to ammo counter
-};
-// Play with this later
-    // Collision function
-function collision(thing1, thing2){
-    console.log(`The "collision" function has been called!`)
-    console.log(`object 1's x position is: ${thing1.x}!`)
-    if(
-        thing1.x < thing2.x + thing2.width && 
-        thing1.x + thing1.width > thing2.x && 
-        thing1.y < thing2.y + thing2.height && 
-        thing1.y + thing1.height > thing2.y
-    ){
-        console.log("A collision has occurred!")
-        return true
-    }
-}
-
     // Drawing hp
 function drawHealthPoint(xOffset){
     var hitPointBar = {
@@ -230,6 +246,9 @@ function game () {
     switch(states) {
         // Title screen code
         case "title":
+            if(transitionInputBlocker > 0){
+                transitionInputBlocker--
+            }
             for (var i = 0; i < stars.length; i++) {
                 stars[i].drawStar();
                 stars[i].x -= 0.5;
@@ -262,11 +281,18 @@ function game () {
             ctx.fillText(titleText, canvas.width / 2 - (ctx.measureText(titleText).width / 2), canvas.height / 2 - 20);
             ctx.font = "20px arcadeFont";
             ctx.fillText("Press Z to Start", canvas.width / 2 - (ctx.measureText("Press Z to Start").width / 2), canvas.height / 2 + 60);
-            ctx.fillText("(This is a placeholder title screen, things will change.)", canvas.width / 2 - (ctx.measureText("(This is a placeholder title screen, things will change.)").width / 2), canvas.height / 2 + 90);
-            ctx.fillText("(If nothing changes, uhhh... my bad..?)", canvas.width / 2 - (ctx.measureText("(If nothing changes, uhhh... my bad..?)").width / 2), canvas.height / 2 + 120);
+            ctx.font = "15px arcadeFont";
+            ctx.fillText("Press C to view the Credits", canvas.width / 2 - (ctx.measureText("Press C to view the Credits").width / 2), canvas.height - 60);
 
-            if (z) {
-                switchScenes("game");
+            if(transitionInputBlocker === 0){
+                if(z){
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("game");
+                }
+                if(c){
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("credits")
+                }
             }
 
             /*
@@ -276,7 +302,9 @@ function game () {
             break;
         // Game screen code
         case "game":
-        
+            if(transitionInputBlocker > 0){
+                transitionInputBlocker--
+            }
         // Drawing stars and moving them left; when off left of screen, star vanishes and is set to a random pos just off the right of the screen
             for (var i = 0; i < stars.length; i++) {
                 stars[i].drawStar();
@@ -309,6 +337,12 @@ function game () {
                 
                 bullet.x += bullet.speed;
                 
+                if(enemy.hitbox(playerBullets[d])){
+                    playerBullets.splice(d, 1);
+                    enemyDeath.currentTime = 0;
+                    enemyDeath.play();
+                }
+
                 if(bullet.x > canvas.width + bullet.width){
                     playerBullets.splice(d, 1);
                     console.log("Bullet left screen and was deleted.")
@@ -316,50 +350,43 @@ function game () {
                 }
                 
                 ctx.drawImage(bullet.image, bullet.x, bullet.y, bullet.width, bullet.height)
-
-                if(collision(bullet, enemy)){
-                    enemy.x = 64000;
-                    playerBullets.splice(d, 1);
-                    console.log("Enemy has been shot and removed!")
-                    score++
-                }
             }
+
+            // Temporary
+            ctx.drawImage(enemy.image, (canvas.width/4)*3, playArea.height/2)
 
             // Blocker function
-            if(blockerTimer != 180){
-                if(x && blockerCooldownTimer === 0 && blockerTimer < 180){
-                    ctx.drawImage(blocker.image, (player.x + player.width + 5), (player.y + (player.height/2) - (blocker.height/2)))
-                    blockerTimer++                
+            if(player.isDead == false){
+                if(blockerTimer != 180){
+                    if(x && blockerCooldownTimer === 0 && blockerTimer < 180){
+                        ctx.drawImage(blocker.image, (player.x + player.width + 5), (player.y + (player.height/2) - (blocker.height/2)))
+                        blockerTimer++
+                    }
+                    if(x == false && blockerTimer < 180 && blockerTimer > 0){
+                        player.blockerActive = false
+                        blockerTimer--
+                    }
                 }
-                if(x == false && blockerTimer < 180 && blockerTimer > 0){
-                    blockerTimer--
+                else if(blockerTimer === 180 && blockerOnCooldown == false){
+                    blockerCooldownTimer = 300
+                    blockerOnCooldown = true
+                    playerBlockerDepleted.currentTime = 0;
+                    playerBlockerDepleted.play();
                 }
-            }
-            else if(blockerTimer === 180 && blockerOnCooldown == false){
-                blockerCooldownTimer = 300
-                blockerOnCooldown = true
-                // "powering down" noise
-            }
-            else if(blockerCooldownTimer > 0 && blockerOnCooldown == true){
-                blockerCooldownTimer--
-            }
-            else if(blockerCooldownTimer === 0 && blockerOnCooldown == true){
-                blockerOnCooldown = false
-                blockerTimer = 0
-                // "powering up" noise
+                else if(blockerCooldownTimer > 0 && blockerOnCooldown == true){
+                    blockerCooldownTimer--
+                }
+                else if(blockerCooldownTimer === 0 && blockerOnCooldown == true){
+                    blockerOnCooldown = false
+                    blockerTimer = 0
+                    playerBlockerRecharged.currentTime = 0;
+                    playerBlockerRecharged.play();
+                }
             }
             
         // Drawing player/enemies
             // Spawning player
             ctx.drawImage(player.image, player.x, player.y, player.width, player.height)
-            
-            // Enemy placement placeholder
-            ctx.drawImage(enemy.image, waveSlot1.x, waveSlot1.y, enemy.width, enemy.height)
-            ctx.drawImage(enemy.image, waveSlot2.x, waveSlot2.y, enemy.width, enemy.height)
-            ctx.drawImage(enemy.image, waveSlot3.x, waveSlot3.y, enemy.width, enemy.height)
-            ctx.drawImage(enemy.image, waveSlot4.x, waveSlot4.y, enemy.width, enemy.height)
-            ctx.drawImage(enemy.image, waveSlot5.x, waveSlot5.y, enemy.width, enemy.height)
-            ctx.drawImage(enemy.image, waveSlot6.x, waveSlot6.y, enemy.width, enemy.height)
             
         // Drawing HUD
             ctx.fillStyle = "black";
@@ -370,52 +397,58 @@ function game () {
             ctx.fillStyle = "white";
             ctx.font = "30px arcadeFont";
             ctx.fillText("HP:", hudArea.tlx + 15, hudArea.tly + 38)
-            if(health >= 1){
+            if(player.health >= 1){
                 ctx.drawImage(healthPip.image, hudArea.tlx, hudArea.tly + 50)
             }
-            if(health >= 2){
+            if(player.health >= 2){
                 ctx.drawImage(healthPip.image, hudArea.tlx + healthPip.width, hudArea.tly + 50)
             }
-            if(health >= 3){
+            if(player.health >= 3){
                 ctx.drawImage(healthPip.image, hudArea.tlx + (healthPip.width * 2), hudArea.tly + 50)
             }
 
             // Text spacing variable
             var hTS = 100
             ctx.fillText("AMMO:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS, hudArea.tly + 38)
-            ctx.fillText(`${ammo}`, hudArea.tlx + 15 + ctx.measureText(`HP:`).width + hTS, hudArea.tly + 38 + 45)
-            ctx.fillText("WAVE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38)
-            ctx.fillText(`${wave}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38 + 45)
+            ctx.fillText(`${player.ammo}`, hudArea.tlx + 15 + ctx.measureText(`HP:`).width + hTS, hudArea.tly + 38 + 45)
+            ctx.fillText("KILLS:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38)
+            ctx.fillText(`${player.enemiesKilled}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS, hudArea.tly + 38 + 45)
             ctx.fillText("SCORE:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38)
-            ctx.fillText(`${score}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38 + 45)
+            ctx.fillText(`${player.score}`, hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS + ctx.measureText("AMMO:").width + hTS + ctx.measureText("WAVE:").width + 220, hudArea.tly + 38 + 45)
         
         // Functional code
             // Screen boundaries
             if(player.x < 0){
                 player.x = 0
+                player.moveX = 0
             }
             if(player.y < 0){
                 player.y = 0
+                player.moveY = 0
             }
             if(player.x + player.width > canvas.width){
                 player.x = canvas.width - player.width
+                player.moveX = 0
             }
             if(player.y + player.height > playArea.bry){
                 player.y = playArea.bry - player.height
+                player.moveY = 0
             }
 
             // Moving player
-            if(up){
-                player.moveY -= acceleration
-            }
-            if(down){
-                player.moveY += acceleration
-            }
-            if(left){
-                player.moveX -= acceleration
-            }
-            if(right){
-                player.moveX += acceleration
+            if(player.isDead == false){
+                if(up){
+                    player.moveY -= acceleration
+                }
+                if(down){
+                    player.moveY += acceleration
+                }
+                if(left){
+                    player.moveX -= acceleration
+                }
+                if(right){
+                    player.moveX += acceleration
+                }
             }
 
             player.moveX *= friction
@@ -425,31 +458,49 @@ function game () {
             player.y += player.moveY
 
             // Dev reload function
-            if(v){
-                ammo += 10
-                console.log(`Set ammo to: ${ammo}!`)
+            if(v && player.isDead == false){
+                player.ammo += 10
+                console.log(`Set ammo to: ${player.ammo}!`)
             }
 
             // Dash code (hopefully)
             var dashSpeed = 5
+            var setInvulnerable = 30
             if(dashCooldown > 0){
                 dashCooldown--
             }
 
-            if(c && (up || down) && ammo > 2 && dashCooldown === 0){
-                ammo-=2;
-                dashCooldown = 60;
-                if(up){
-                    console.log(`Dashed UP with ${ammo} ammo remaining!`)
-                    player.moveY = Math.abs(player.moveY) * -1
-                    player.moveY = player.moveY -= dashSpeed
+            if(player.isDead == false){
+                if(c && (up || down) && player.ammo > 2 && dashCooldown === 0){
+                    player.ammo-=2;
+                    dashCooldown = 60;
+                    if(up){
+                        console.log(`Dashed UP with ${player.ammo} ammo remaining!`)
+                        player.moveY = Math.abs(player.moveY) * -1
+                        player.moveY = player.moveY -= dashSpeed
+                        invulnerableTimer = setInvulnerable
+                        playerDash.currentTime = 0;
+                        playerDash.play();
+                        
+                    }
+                    else if (down){
+                        console.log(`Dashed DOWN with ${player.ammo} ammo remaining!`)
+                        player.moveY = Math.abs(player.moveY)
+                        player.moveY = player.moveY += dashSpeed
+                        invulnerableTimer = setInvulnerable
+                        playerDash.currentTime = 0;
+                        playerDash.play();
+                    }
+    
                 }
-                else if (down){
-                    console.log(`Dashed DOWN with ${ammo} ammo remaining!`)
-                    player.moveY = Math.abs(player.moveY)
-                    player.moveY = player.moveY += dashSpeed
-                }
+            }
 
+            if(invulnerableTimer > 0){
+                player.invulnerable = true
+                invulnerableTimer--
+            }
+            else if(invulnerableTimer === 0){
+                player.invulnerable = false
             }
 
             // Shooting code
@@ -457,27 +508,56 @@ function game () {
                 playerShootCooldown--
             }
 
-            if(z && playerShootCooldown === 0 && ammo > 0){
-                playerBullets.push({
-                    x:player.x + player.width - 30,
-                    y:player.y + ((player.height/5)*3.5),
-                    width: ((64/2)),
-                    height: ((14/2)),
-                    speed: 32,
-                    image:document.getElementById("playerBullet")
-                });
-                playerShootCooldown = 10;
-                ammo--
-                console.log(`Shot fired! Your remaining ammo count is: ${ammo}!`)
-            }
-            else if(z && ammo === 0){
-                console.log("Hey dummy, you're outta ammo!")
+            if(player.isDead == false){
+                if(transitionInputBlocker === 0){
+                    if(z && playerShootCooldown === 0 && player.ammo > 0){
+                        playerBullets.push({
+                            x:player.x + player.width - 30,
+                            y:player.y + ((player.height/5)*3.5),
+                            width: ((64/2)),
+                            height: ((14/2)),
+                            speed: 32,
+                            image:document.getElementById("playerBullet"),
+                            hitbox: function(obj){
+                                    if(
+                                        // checking left of the right
+                                        this.x < obj.x + obj.width &&
+                                        // checking right of the left
+                                        this.x + this.width > obj.x &&
+                                        //  checking above the bottom
+                                        this.y < obj.y + obj.height &&
+                                        // checking below the top
+                                        this.y + this.height > obj.y
+                                    ){
+                                        return true;
+                                    }
+                                    return false;
+                                }
+                        });
+                        playerShoot.currentTime = 0;
+                        playerShoot.play();
+                        playerShootCooldown = 10;
+                        player.ammo--
+                        console.log(`Shot fired! Your remaining ammo count is: ${player.ammo}!`)
+                    }
+                    else if(z && player.ammo === 0){
+                        console.log("Hey dummy, you're outta ammo!")
+                    }
+                }
             }
 
             // Death code
-            if(health === 0){
-                // play some kinda explosion animation & sound
-                switchScenes("gameover")
+            if(player.health === 0 && !player.isDead){
+                if(!player.isDead){
+                    playerDeath.currentTime = 0;
+                    playerDeath.play();
+                    player.isDead = true;
+                }
+                // play some kinda explosion frame (draw later)
+                if(player.isDead && z && transitionInputBlocker == 0){
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("gameover")
+                }
             }
 
             // Wave handling
@@ -488,16 +568,24 @@ function game () {
             // Debug text
             ctx.fillStyle = "white";
             ctx.font = "8px arcadeFont";
-            ctx.fillText(`dashCooldown: ${dashCooldown}`, player.x, player.y + player.height + 10)
-            ctx.fillText(`playerShootCooldown: ${playerShootCooldown}`, player.x, player.y + player.height + 20)
-            ctx.fillText(`blockerTimer: ${blockerTimer}`, player.x, player.y + player.height + 30)
-            ctx.fillText(`blockerCooldownTimer: ${blockerCooldownTimer}`, player.x, player.y + player.height + 40)
-            ctx.fillText(`blockerOnCooldown? ${blockerOnCooldown}`, player.x, player.y + player.height + 50)
-            ctx.fillText(`invulnerable? ${player.invulnerable}`, player.x, player.y + player.height + 60)
+            ctx.fillText(`player.moveY: ${player.moveY}`, player.x, player.y + player.height + 10)
+            ctx.fillText(`dashCooldown: ${dashCooldown}`, player.x, player.y + player.height + 20)
+            ctx.fillText(`playerShootCooldown: ${playerShootCooldown}`, player.x, player.y + player.height + 30)
+            ctx.fillText(`blockerTimer: ${blockerTimer}`, player.x, player.y + player.height + 40)
+            ctx.fillText(`blockerCooldownTimer: ${blockerCooldownTimer}`, player.x, player.y + player.height + 50)
+            ctx.fillText(`blockerOnCooldown? ${blockerOnCooldown}`, player.x, player.y + player.height + 60)
+            ctx.fillText(`invulnerable? ${player.invulnerable}`, player.x, player.y + player.height + 70)
+            ctx.fillText(`invulnerableTimer: ${invulnerableTimer}`, player.x, player.y + player.height + 80)
+            ctx.fillText(`player.isDead? ${player.isDead}`, player.x, player.y + player.height + 90)
+            ctx.fillText(`transitionInputBlocker: ${transitionInputBlocker}`, player.x, player.y + player.height + 100)
 
             break;
         // Game-over screen code
         case "gameover":
+            if(transitionInputBlocker > 0){
+                transitionInputBlocker--
+            }
+
             ctx.fillStyle = "red";
             ctx.fillRect(0, 0, canvas.width, canvas.height)
 
@@ -514,9 +602,88 @@ function game () {
             ctx.fillText(gameoverText2, canvas.width / 3, canvas.height / 2 + 120);
             ctx.fillText(gameoverText3, canvas.width / 3, canvas.height / 2 + 160);
 
+            if(transitionInputBlocker === 0){
+                if (z) {
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("game");
+                }
+                if (x) {
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("title");
+                }
+            }
+
+            break;
+        
+        case "credits":
+            if(transitionInputBlocker > 0){
+                transitionInputBlocker--
+            }
+            for (var i = 0; i < stars.length; i++) {
+                stars[i].drawStar();
+                stars[i].x -= 0.5;
+                if (stars[i].x < -(stars[i].size)) {
+                    stars[i].x = canvas.width + 10 + (Math.random() * stars[i].size)
+                    stars[i].y = (Math.random() * playArea.bry)
+                    stars[i].size = 32
+                    stars[i].scale = rand(0.3, 1.8)
+                    stars[i].size = stars[i].size * stars[i].scale
+                }
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            for (var p = 0; p < stars.length; p++) {
+                starsExtra[p].drawStarstarExtra();
+                starsExtra[p].x--;
+                if (starsExtra[p].x < -(starsExtra[p].size)) {
+                    starsExtra[p].x = canvas.width + 10 + (Math.random() * starsExtra[p].size)
+                    starsExtra[p].y = (Math.random() * playArea.bry)
+                    starsExtra[p].size = 32
+                    starsExtra[p].scale = rand(0.3, 1.8)
+                    starsExtra[p].size = starsExtra[p].size * starsExtra[p].scale
+                }
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.5)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+            // Title Text
+            ctx.fillStyle = 'white';
+            ctx.font = "30px arcadeFont";
+            let creditsText = "RETURN TO SHOOTER - CREDITS";
+            ctx.fillText(creditsText, 20, 60);
+            ctx.font = "20px arcadeFont";
+            let credits1 = "Code: Colton Sylvia (help from Jordan)";
+            let credits2 = "Sprites: Colton Sylvia";
+            let credits3 = "SFX: Toby Fox (taken from UNDERTALE)";
+            let credits4 = "SFX: Soundjay (stock/free sfx where needed)";
+            let credits5 = "This game was made as my final project for my HTML and";
+            let credits6 = "Javascript class during term one of classes at NEIT.";
+            let credits7 = "It was a weird project to make, but ultimately I feel like";
+            let credits8 = "I succeeded in its creation.";
+            let credits9 = "I think I like game development, even when things go ";
+            let credits10 = "wrong in the most confusing ways possible.";
+            let credits11 = "Press Z to go back to Title";
+            ctx.fillText(credits1, 20, 120)
+            ctx.fillText(credits2, 20, 120 + 30)
+            ctx.fillText(credits3, 20, 120 + 60)
+            ctx.fillText(credits4, 20, 120 + 90)
+            ctx.fillText(credits5, 20, 120 + 90 + 60)
+            ctx.fillText(credits6, 20, 120 + 90 + 60 + 30)
+            ctx.fillText(credits7, 20, 120 + 90 + 60 + 60)
+            ctx.fillText(credits8, 20, 120 + 90 + 60 + 90)
+            ctx.fillText(credits9, 20, 120 + 90 + 60 + 120)
+            ctx.fillText(credits10, 20, 120 + 90 + 60 + 150)
+            ctx.fillText(credits11, 20, 120 + 90 + 60 + 150 + 60)
+
+            if(transitionInputBlocker === 0){
+                if (z) {
+                    transitionInputBlocker = transitionBlockerTimer
+                    switchScenes("title");
+                }
+            }
+
             /*
-            make the gameplay screen freeze until you press z by making every function of the game stop when you die (via a variable)?
-            dunno how I'd make the game over screen look other than the classic video game black screen with "GAME OVER" in big letters and maybe a "Z to retry" & "X to menu" under it?
+            Make the titlescreen scroll stars (2 levels of depth w/ a semitransparent black square in between?) 
             */
 
             break;
