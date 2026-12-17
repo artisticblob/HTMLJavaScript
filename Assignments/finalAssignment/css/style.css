@@ -5,21 +5,69 @@
     align-items: center;
 } */
 
-@font-face {
-    font-family: GBFont;
-    src: url(../fonts/earlyGameboy.ttf);
+@font-face{
+    font-family: arcadeFont;
+    src: url(../fonts/PublicPixel.ttf);
 }
 
-@font-face {
-    font-family: pikselator;
-    src: url(../fonts/Pikselator\ Wide.ttf);
+@font-face{
+    font-family: cutepixel;
+    src: url(../fonts/CutePixel.ttf);
 }
 
-@font-face {
-    font-family: thirdFont;
-    src: url(../fonts/04B_09__.TTF);
+@font-face{
+    font-family: pixelmaz;
+    src: url(../fonts/pixel_maz.ttf);
+}
+
+@font-face{
+    font-family: pixelade;
+    src: url(../fonts/PIXELADE.TTF);
+}
+
+@font-face{
+    font-family: reppixel;
+    src: url(../font/reppixel.ttf);
+}
+
+h1{
+    text-decoration-line: underline;
+}
+
+a{
+    text-decoration: none;
 }
 
 body{
     overflow-y: hidden;
+    text-align: center;
+    font-family: arcadeFont;
+    background-color: black;
+    color: white
+}
+
+.top{
+    display: flex;
+    justify-content: center;
+    border-radius: 25px;
+    border: 2px solid white;
+}
+
+.starIMG{
+    margin: 20px;
+}
+
+.container{
+    display: flex;
+    justify-content: center;
+}
+
+.container div{
+    margin: 20px;
+}
+
+#controls{
+    border-radius: 25px;
+    border: 2px solid white;
+    padding: 20px;
 }

@@ -6,6 +6,8 @@ var right = false;
 var z = false;
 var x = false;
 var c = false;
+var v = false;
+var enter = false;
 
 // Figure out how to prevent the arrow keys from moving the page
 
@@ -32,6 +34,12 @@ document.addEventListener('keydown', function (e) {
     if (e.key == 'c') {
         c = true;
     }
+    if (e.key == 'v') {
+        v = true;
+    }
+    if (e.key == 'Enter'){
+        enter = true
+    }
 });
 
 document.addEventListener('keyup', function (e) {
@@ -56,5 +64,11 @@ document.addEventListener('keyup', function (e) {
     }
     if (e.key == 'c') {
         c = false;
+    }
+    if (e.key == 'v') {
+        v = false;
+    }
+    if (e.key == 'Enter'){
+        enter = false
     }
 });
