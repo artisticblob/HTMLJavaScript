@@ -48,7 +48,7 @@ var universalVolume = 0.3
 
 // State setter
 var states = ["title", "game", "gameover", "credits"];
-var states = "game";
+var states = "title";
 var transitionInputBlocker = 0;
 var transitionBlockerTimer = 30
 
@@ -140,10 +140,12 @@ var blockerTimer = 0;
 var maxEnemies = 3;
 var enemies = [];
 var wave = 0;
-var waveCooldown = 0;
+var waveCooldown = 300;
 var enemyDeaths = 0;
-var wavesPassed = 0;
 var bossWaveNext = false;
+var shouldEnemiesSpawn = true;
+
+var enemyBullets = [];
 
 // HP thing
 var healthPip = {
@@ -220,7 +222,6 @@ function createEnemy(){
         y:1,
         width: 64,
         height: 36,
-        shootCooldown: 0,
         drawEnemy: function(){
             ctx.drawImage(enemy.image, enemy.x, enemy.y, enemy.width, enemy.height)
         },
@@ -235,20 +236,8 @@ function createEnemy(){
         //     }
         //     return false;
         // },
-        enemyShoot: function(){
-            if(player.y < enemy.y + enemy.height + 10 && player.y > enemy.y - 10){
-                console.log("Enemy (hypothetically) shot at you!")
-            }
-        }
     };
     return enemy;
-}
-
-for(var e = 0; e < maxEnemies; e++){
-    enemies[e] = createEnemy();
-    enemies[e].x = rand(enemyArea.tlx, enemyArea.brx)
-    enemies[e].y = rand(enemyArea.tly, enemyArea.bry)
-    console.log(enemies[e].x)
 }
 
     // Drawing hp
@@ -261,19 +250,6 @@ function drawHealthPoint(xOffset){
     }
     ctx.fillStyle = "red";
     ctx.fillRect((hudArea.tlx + xOffset), (hudArea.bry - 40), 20, 40)
-}
-
-// Collision functions
-function playerBulletToEnemy(bullet, enemy){
-    // placeholder
-}
-
-function enemyBulletToPlayer(enemyBullet, player){
-    // placeholder
-}
-
-function enemyBulletToBlocker(enemyBullet, blocker){
-    // placeholder
 }
 
 // Pre-game setup
@@ -378,13 +354,6 @@ function game () {
                 var cullingList = [];
 
                 bullet.x += bullet.speed;
-                
-                // if(enemy.hitbox(bullet)){
-                    //     bullets.splice(d, 1);
-                    //     enemyDeath.currentTime = 0;
-                    //     enemyDeath.volume = universalVolume
-                    //     enemyDeath.play();
-                    // }
                     
                 for(e = 0; e < maxEnemies; e++){
                     var enemy = enemies[e];
@@ -393,6 +362,9 @@ function game () {
                         enemyDeath.currentTime = 0;
                         enemyDeath.volume = universalVolume
                         enemyDeath.play();
+                        enemyDeaths++
+                        player.enemiesKilled++;
+                        player.score += 100;
                         cullingList.push(e)
                     }
                 }
@@ -446,12 +418,72 @@ function game () {
             ctx.drawImage(player.image, player.x, player.y, player.width, player.height)
 
             // Spawning Enemies
-            for (var e = 0; e < enemies.length; e++) {
-                enemies[e].drawEnemy();
-                if (enemies[e].x < 0) {
-                    enemies[e].x = canvas.width - (Math.random() * enemyArea.tlx)
-                    enemies[e].y = (Math.random() * playArea.bry)
+            if(waveCooldown > 0){
+                waveCooldown--
+            }
+
+            // Reference code
+            // if(!player.isDead){
+            //     playerDeath.currentTime = 0;
+            //     playerDeath.volume = universalVolume
+            //     playerDeath.play();
+            //     player.isDead = true;
+            // }
+
+            if(shouldEnemiesSpawn == true && waveCooldown === 0){
+                for(var e = 0; e < maxEnemies; e++){
+                    enemies[e] = createEnemy();
+                    enemies[e].x = rand(enemyArea.tlx, enemyArea.brx - enemies[e].width)
+                    enemies[e].y = rand(enemyArea.tly, enemyArea.bry - enemies[e].height)
+                    console.log(enemies[e].x)
+                };
+                shouldEnemiesSpawn = false;
+            }
+
+
+            if(waveCooldown === 0){
+                for (var e = 0; e < enemies.length; e++) {
+                    enemies[e].drawEnemy();
+                    if (enemies[e].x < 0) {
+                        enemies[e].x = canvas.width - (Math.random() * enemyArea.tlx)
+                        enemies[e].y = (Math.random() * playArea.bry)
+                    }
+    
+                    if(Math.random() < 0.01){
+                        enemyBullets.push({
+                            x: (enemies[e].x - 5),
+                            y: (enemies[e].y + (enemies[e].height/2)),
+                            width: ((64/2)),
+                            height: ((14/2)),
+                            speed: 32,
+                            image: document.getElementById("enemyBullet"),
+                        });
+                        console.log(enemyBullets.length)
+                    }
                 }
+    
+                for(var eb = enemyBullets.length - 1; eb >= 0; eb--){
+                    var enBul = enemyBullets[eb];
+    
+                    enBul.x -= enBul.speed;
+    
+                    if(enBul.x < 0){
+                        enemyBullets.splice(eb, 1);
+                        continue;
+                    }
+    
+                    // player collision will eventually go here
+    
+                    ctx.drawImage(enBul.image, enBul.x, enBul.y, enBul.width, enBul.height)
+                }
+            }
+
+            if(enemyDeaths == maxEnemies){
+                waveCooldown = 300;
+                wave++
+                maxEnemies += 1;
+                enemyDeaths = 0;
+                shouldEnemiesSpawn = true
             }
 
         // Drawing HUD
@@ -582,11 +614,12 @@ function game () {
                 //  checking above the bottom
                 // checking below the top
 
+
             if(player.isDead == false){
                 if(transitionInputBlocker === 0){
                     if(z && playerShootCooldown === 0 && player.ammo > 0){
                         bullets.push({
-                            x: (player.x + player.width - 30),
+                            x: (player.x + player.width - 30),   
                             y: (player.y + ((player.height/5)*3.5)),
                             width: ((64/2)),
                             height: ((14/2)),
@@ -665,6 +698,14 @@ function game () {
             ctx.fillText(`invulnerableTimer: ${invulnerableTimer}`, player.x, player.y + player.height + 80)
             ctx.fillText(`player.isDead? ${player.isDead}`, player.x, player.y + player.height + 90)
             ctx.fillText(`transitionInputBlocker: ${transitionInputBlocker}`, player.x, player.y + player.height + 100)
+            
+            ctx.fillText(`waveCooldown: ${waveCooldown}`, 10, 20)
+            ctx.fillText(`wave: ${wave}`, 10, 30)
+            ctx.fillText(`maxEnemies: ${maxEnemies}`, 10, 40)
+            ctx.fillText(`enemies.length: ${enemies.length}`, 10, 50)
+            ctx.fillText(`enemyDeaths: ${enemyDeaths}`, 10, 60)
+            ctx.fillText(`enemyDeaths = maxEnemies? ${enemyDeaths == maxEnemies}`, 10, 70)
+            ctx.fillText(`shouldEnemiesSpawn? ${shouldEnemiesSpawn}`, 10, 80)
 
             ctx.strokeStyle = "red"
             ctx.strokeRect(enemyArea.tlx, enemyArea.tly, enemyArea.brx, enemyArea.bry)
