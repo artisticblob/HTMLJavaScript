@@ -87,11 +87,13 @@ var transitionBlockerTimer = 30
 
     // SFX
 var playerShoot = new Audio("sfx/playerShoot.wav");
+var playerHurt = new Audio("sfx/playerHurt.wav");
 var playerDeath = new Audio("sfx/playerDeath.wav");
 var playerDash = new Audio("sfx/playerDash.wav");
 var playerBlockerRecharged = new Audio("sfx/playerBlockerRecharged.wav");
 var playerBlockerDepleted = new Audio("sfx/playerBlockerDepleted.wav");
 var playerBlockerActive = new Audio("sfx/playerBlockerActive.wav");
+var playerBlockerBulletEat = new Audio("sfx/playerBlockerBulletEat.wav");
 
 var enemyDeath = new Audio("sfx/enemyDeath.wav");
 
@@ -128,9 +130,30 @@ var playerShootCooldown = 0;
 
 var blocker = {
     image:document.getElementById("blocker"),
+    x: 0,
+    y: 0,
     width: 32,
     height: 64,
-}
+    drawBlocker: function(){
+        ctx.drawImage(blocker.image, blocker.x, blocker.y, blocker.width, blocker.height)
+    },
+    overlaps: function(obj){
+        if(obj == undefined){
+            return false;
+        }
+        if(
+            (this.x < obj.x + obj.width &&
+            this.x + this.width > obj.x &&
+            this.y < obj.y + obj.height &&
+            this.y + this.height > obj.y)
+        ){
+            return true;
+        }
+        else{
+            return false;
+        }
+    }
+};
 
 var blockerOnCooldown = false;
 var blockerCooldownTimer = 0;
@@ -166,10 +189,6 @@ function switchScenes(nameOfScene){
     function rand(low, high){
         return Math.random()*(high - low) + low;
     }
-
-// Unrelated to the above:
-// if waveCooldown === 0 && enemiesLeftInWave === 0, then startWave(wave, enemiesLeftInWave)
-// if enemiesLeftInWave === 0, then wave++, maxEnemies+=2, enemiesLeftInWave=maxEnemies, waveCooldown = 600
 
     // Star creation
 function createBGStar(){
@@ -218,24 +237,13 @@ for (var p = 0; p < starCount; p++) {
 function createEnemy(){
     var enemy = {
         image:document.getElementById("enemySprite"),
-        x:1,
-        y:1,
+        x:0,
+        y:0,
         width: 64,
         height: 36,
         drawEnemy: function(){
             ctx.drawImage(enemy.image, enemy.x, enemy.y, enemy.width, enemy.height)
         },
-        // hitbox: function(obj){
-        //     if(
-        //         this.x < obj.x + obj.width &&
-        //         this.x + this.width > obj.x &&
-        //         this.y < obj.y + obj.height &&
-        //         this.y + this.height > obj.y
-        //     ){
-        //         return true;
-        //     }
-        //     return false;
-        // },
     };
     return enemy;
 }
@@ -252,9 +260,27 @@ function drawHealthPoint(xOffset){
     ctx.fillRect((hudArea.tlx + xOffset), (hudArea.bry - 40), 20, 40)
 }
 
+function gameReset(){
+    player.health = 3;
+    player.enemiesKilled = 0;
+    player.invulnerable = false;
+    player.ammo = 0;
+    player.isDead = false;
+    player.score = 0;
+    player.moveX = 0;
+    player.moveY = 0;
+
+    wave = 0;
+    waveCooldown = 300;
+    maxEnemies = 3;
+    enemyDeaths = 0;
+    enemies.length = 0;
+    shouldEnemiesSpawn = true;
+}
+
 // Pre-game setup
-player.x = startPoint.x;
-player.y = startPoint.y;
+    player.x = startPoint.x;
+    player.y = startPoint.y;
 
 // Game itself
 function game () {
@@ -303,6 +329,7 @@ function game () {
             if(transitionInputBlocker === 0){
                 if(z){
                     transitionInputBlocker = transitionBlockerTimer
+                    gameReset();
                     switchScenes("game");
                 }
                 if(c){
@@ -310,10 +337,6 @@ function game () {
                     switchScenes("credits")
                 }
             }
-
-            /*
-            Make the titlescreen scroll stars (2 levels of depth w/ a semitransparent black square in between?) 
-            */
 
             break;
         // Game screen code
@@ -357,6 +380,7 @@ function game () {
                     
                 for(e = 0; e < maxEnemies; e++){
                     var enemy = enemies[e];
+                    // Part of the collision issue may be instances like this where I'm calling an "if" inside a "for" inside a "for".
                     if(bullet.overlaps(enemy)){
                         bullets.splice(d, 1);
                         enemyDeath.currentTime = 0;
@@ -386,8 +410,10 @@ function game () {
             if(player.isDead == false){
                 if(blockerTimer != 180){
                     if(x && blockerCooldownTimer === 0 && blockerTimer < 180){
-                        ctx.drawImage(blocker.image, (player.x + player.width + 5), (player.y + (player.height/2) - (blocker.height/2)))
                         blockerTimer++
+                        blocker.x = (player.x + player.width + 5)
+                        blocker.y = (player.y + (player.height/2) - (blocker.height/2))
+                        blocker.drawBlocker()
                     }
                     if(x == false && blockerTimer < 180 && blockerTimer > 0){
                         player.blockerActive = false
@@ -422,14 +448,6 @@ function game () {
                 waveCooldown--
             }
 
-            // Reference code
-            // if(!player.isDead){
-            //     playerDeath.currentTime = 0;
-            //     playerDeath.volume = universalVolume
-            //     playerDeath.play();
-            //     player.isDead = true;
-            // }
-
             if(shouldEnemiesSpawn == true && waveCooldown === 0){
                 for(var e = 0; e < maxEnemies; e++){
                     enemies[e] = createEnemy();
@@ -449,7 +467,7 @@ function game () {
                         enemies[e].y = (Math.random() * playArea.bry)
                     }
     
-                    if(Math.random() < 0.01){
+                    if(Math.random() < 0.01 && !player.isDead){
                         enemyBullets.push({
                             x: (enemies[e].x - 5),
                             y: (enemies[e].y + (enemies[e].height/2)),
@@ -457,22 +475,57 @@ function game () {
                             height: ((14/2)),
                             speed: 32,
                             image: document.getElementById("enemyBullet"),
+                            overlaps: function(obj){
+                                if(obj == undefined){
+                                    return false;
+                                }
+                                if(
+                                    (this.x < obj.x + obj.width &&
+                                    this.x + this.width > obj.x &&
+                                    this.y < obj.y + obj.height &&
+                                    this.y + this.height > obj.y)
+                                ){
+                                    return true;
+                                }
+                                else{
+                                    return false;
+                                }
+                            }
                         });
-                        console.log(enemyBullets.length)
+                        playerShoot.currentTime = 0;
+                        playerShoot.volume = 0.1
+                        playerShoot.play();
                     }
                 }
     
                 for(var eb = enemyBullets.length - 1; eb >= 0; eb--){
                     var enBul = enemyBullets[eb];
-    
+
                     enBul.x -= enBul.speed;
     
                     if(enBul.x < 0){
                         enemyBullets.splice(eb, 1);
                         continue;
                     }
-    
-                    // player collision will eventually go here
+
+                    if(enBul.overlaps(player)){
+                        enemyBullets.splice(eb, 1);
+                        if(!player.invulnerable){
+                            player.health--
+                        }
+                        playerHurt.currentTime = 0;
+                        playerHurt.volume = universalVolume
+                        playerHurt.play();
+                        continue;
+                    }
+
+                    if(x && blockerCooldownTimer === 0 && blockerTimer < 180 && blocker.overlaps(enBul)){
+                        enemyBullets.splice(eb, 1);
+                        player.ammo++
+                        playerBlockerBulletEat.currentTime = 0;
+                        playerBlockerBulletEat.volume = universalVolume
+                        playerBlockerBulletEat.play();
+                    }
     
                     ctx.drawImage(enBul.image, enBul.x, enBul.y, enBul.width, enBul.height)
                 }
@@ -556,7 +609,7 @@ function game () {
             player.y += player.moveY
 
             // Dev reload function
-            if(v && player.isDead == false){
+            if(v && !player.isDead){
                 player.ammo += 10
                 console.log(`Set ammo to: ${player.ammo}!`)
             }
@@ -615,7 +668,7 @@ function game () {
                 // checking below the top
 
 
-            if(player.isDead == false){
+            if(!player.isDead){
                 if(transitionInputBlocker === 0){
                     if(z && playerShootCooldown === 0 && player.ammo > 0){
                         bullets.push({
@@ -628,29 +681,27 @@ function game () {
                             overlaps: function(obj){
                                 // Something's happening here, something's been dereferenced and it isn't working correctly. This is just a temporary workaround.
                                 /*
-                                "obj" is returning undefined, meaning passing "enemies" into "obj" is causing it to break somewhat
-                                The goal is to pass in the respective enemy from the "enemies" array and destroy it
-                                to do this, I need to check the x/y/width/height of "enemy" in "enemies", but something goes wrong between passing in "enemies" and looking for the specific properties designated by obj.x/.y/.width/.height
-                                The issue is that I genuinely do not know how to fix this.
-                                
-                                Currently, it works because what I'm doing is making the collision return "false" because my bullet isn't hitting something that isn't there, so it returns "true" somehow.
+                                Apparently, this is somewhat of a good fix! Not the most optimized of a fix, sure, but a decent fix nonetheless!
+                                The only issue with it is that, eventually, the game will run out of memory to store objects in.
+                                Say I have an array of 10 bullets; if one is spliced, it doesn't actually remove the bullet, it just decrements the array to 9. The error seems to be occurring because it tries to read the 10th entry to the list and it doesn't exist, crashing the game.
+                                What this "duct tape" does is make it so that it skips the problematic objects and correctly checks the collision.
+                                In the future, I'd love to figure out how to fix it, but for now, the somewhat odd solution it is!
                                 */
                                 if(obj == undefined){
                                     return false;
                                 }
-                                console.log(obj)
-                                    if(
-                                        (this.x < obj.x + obj.width &&
-                                        this.x + this.width > obj.x &&
-                                        this.y < obj.y + obj.height &&
-                                        this.y + this.height > obj.y)
-                                    ){
-                                        return true;
-                                    }
-                                    else{
-                                        return false;
-                                    }
+                                if(
+                                    (this.x < obj.x + obj.width &&
+                                    this.x + this.width > obj.x &&
+                                    this.y < obj.y + obj.height &&
+                                    this.y + this.height > obj.y)
+                                ){
+                                    return true;
                                 }
+                                else{
+                                    return false;
+                                }
+                            }
                         });
                         playerShoot.currentTime = 0;
                         playerShoot.volume = universalVolume
@@ -671,13 +722,13 @@ function game () {
                     playerDeath.currentTime = 0;
                     playerDeath.volume = universalVolume
                     playerDeath.play();
-                    player.isDead = true;
+                    player.isDead = true
                 }
                 // play some kinda explosion frame (draw later)
-                if(player.isDead && z && transitionInputBlocker == 0){
-                    transitionInputBlocker = transitionBlockerTimer
-                    switchScenes("gameover")
-                }
+            }
+            if(player.isDead && z && transitionInputBlocker == 0){
+                transitionInputBlocker = transitionBlockerTimer
+                switchScenes("gameover")
             }
 
             // Wave handling
@@ -738,6 +789,7 @@ function game () {
             if(transitionInputBlocker === 0){
                 if (z) {
                     transitionInputBlocker = transitionBlockerTimer
+                    gameReset();
                     switchScenes("game");
                 }
                 if (x) {
@@ -786,9 +838,9 @@ function game () {
             ctx.fillText(creditsText, 20, 60);
             ctx.font = "20px arcadeFont";
             let credits1 = "Code: Colton Sylvia (help from Jordan)";
-            let credits2 = "Sprites: Colton Sylvia";
-            let credits3 = "SFX: Toby Fox (taken from UNDERTALE)";
-            let credits4 = "SFX: Soundjay (stock/free sfx where needed)";
+            let credits2 = "Some small snippets borrowed from Lukas (a classmate)";
+            let credits3 = "Sprites: Colton Sylvia";
+            let credits4 = "SFX: Toby Fox (taken from UNDERTALE)";
             let credits5 = "This game was made as my final project for my HTML and";
             let credits6 = "Javascript class during term one of classes at NEIT.";
             let credits7 = "It was a weird project to make, but ultimately I feel like";
