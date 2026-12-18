@@ -44,22 +44,46 @@ var fps = 1000 / 60;
 var timer = setInterval(game, fps);
 
 // Variables
-    // State setter
+var universalVolume = 0.3
+
+// State setter
 var states = ["title", "game", "gameover", "credits"];
 var states = "game";
 var transitionInputBlocker = 0;
 var transitionBlockerTimer = 30
 
     // Screen space allotment
-var hudHeight = 100;
-var playArea = {tlx:0, tly:0, brx:canvas.width, bry:canvas.height - hudHeight};
-var hudArea = {tlx:0, tly:canvas.height - hudHeight, brx:canvas.width, bry:canvas.height};
+    var hudHeight = 100;
+    var playArea = {
+        tlx:0,
+        tly:0,
+        brx:canvas.width,
+        bry:canvas.height - hudHeight
+    };
+    var hudArea = {
+        tlx:0,
+        tly:canvas.height - hudHeight,
+        brx:canvas.width,
+        bry:canvas.height
+    };
+    var playerArea = {
+        tlx:0,
+        tly:0,
+        brx:canvas.width/3,
+        bry:canvas.height - hudHeight
+    };
+    var enemyArea = {
+        tlx:(canvas.width/5)*2,
+        tly:0,
+        brx:canvas.width,
+        bry:canvas.height - hudHeight
+    };
 
     // Star stuff
-var starCount = 50;
-var stars = [];
-var starCountExtra = 50;
-var starsExtra = [];
+    var starCount = 50;
+    var stars = [];
+    var starCountExtra = 50;
+    var starsExtra = [];
 
     // SFX
 var playerShoot = new Audio("sfx/playerShoot.wav");
@@ -76,7 +100,7 @@ var hudHeight = 100;
 var playArea = {tlx:0, tly:0, brx:canvas.width, bry:(canvas.height - hudHeight), width:canvas.width, height:(canvas.height - hudHeight)};
 var hudArea = {tlx:0, tly:(canvas.height - hudHeight), brx:canvas.width, bry:canvas.height, width:canvas.width, height:hudHeight};
 
-    // Player
+// Player
 var startPoint = {x:100,y:(playArea.height/2)};
 var player = {
     image:document.getElementById("playerSprite"),
@@ -92,7 +116,6 @@ var player = {
     health: 3,
     score: 0,
     enemiesKilled: 0,
-    hitbox: "placeholder"
 };
 
 var invulnerableTimer = 0;
@@ -100,14 +123,13 @@ var dashCooldown = 0;
 var acceleration = 0.4;
 var friction = 0.95;
 
-var playerBullets = [];
+var bullets = [];
 var playerShootCooldown = 0;
 
 var blocker = {
     image:document.getElementById("blocker"),
     width: 32,
     height: 64,
-    hitbox: "placeholder"
 }
 
 var blockerOnCooldown = false;
@@ -115,30 +137,6 @@ var blockerCooldownTimer = 0;
 var blockerTimer = 0;
 
 // Enemies
-var enemy = {
-    image:document.getElementById("enemySprite"),
-    x:1,
-    y:1,
-    width: 64,
-    height: 36,
-    shootCooldown: 0,
-    hitbox: function(obj){
-        if(
-            // checking left of the right
-            this.x < obj.x + obj.width &&
-            // checking right of the left
-            this.x + this.width > obj.x &&
-            //  checking above the bottom
-            this.y < obj.y + obj.height &&
-            // checking below the top
-            this.y + this.height > obj.y
-        ){
-            return true;
-        }
-        return false;
-    }
-};
-
 var maxEnemies = 3;
 var enemies = [];
 var wave = 0;
@@ -147,7 +145,7 @@ var enemyDeaths = 0;
 var wavesPassed = 0;
 var bossWaveNext = false;
 
-    // HP thing
+// HP thing
 var healthPip = {
     x: 0,
     y: 0,
@@ -157,25 +155,15 @@ var healthPip = {
 }
 
 // Functions
-    // Scene-switcher
+// Scene-switcher
 function switchScenes(nameOfScene){
     states = nameOfScene;
 }
 
     // Randomizers
-function rand(low, high){
-    return Math.random()*(high - low) + low;
-}
-
-var possibleSlots = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6"]
-function waveSlotRandomizer(){
-
-}
-
-    // Wave initializer
-function startWave(waveNumber, enemyCount){
-    
-}
+    function rand(low, high){
+        return Math.random()*(high - low) + low;
+    }
 
 // Unrelated to the above:
 // if waveCooldown === 0 && enemiesLeftInWave === 0, then startWave(wave, enemiesLeftInWave)
@@ -224,6 +212,45 @@ for (var p = 0; p < starCount; p++) {
     starsExtra[p].y = Math.random() * canvas.height;
 };
 
+    // Enemy creation
+function createEnemy(){
+    var enemy = {
+        image:document.getElementById("enemySprite"),
+        x:1,
+        y:1,
+        width: 64,
+        height: 36,
+        shootCooldown: 0,
+        drawEnemy: function(){
+            ctx.drawImage(enemy.image, enemy.x, enemy.y, enemy.width, enemy.height)
+        },
+        // hitbox: function(obj){
+        //     if(
+        //         this.x < obj.x + obj.width &&
+        //         this.x + this.width > obj.x &&
+        //         this.y < obj.y + obj.height &&
+        //         this.y + this.height > obj.y
+        //     ){
+        //         return true;
+        //     }
+        //     return false;
+        // },
+        enemyShoot: function(){
+            if(player.y < enemy.y + enemy.height + 10 && player.y > enemy.y - 10){
+                console.log("Enemy (hypothetically) shot at you!")
+            }
+        }
+    };
+    return enemy;
+}
+
+for(var e = 0; e < maxEnemies; e++){
+    enemies[e] = createEnemy();
+    enemies[e].x = rand(enemyArea.tlx, enemyArea.brx)
+    enemies[e].y = rand(enemyArea.tly, enemyArea.bry)
+    console.log(enemies[e].x)
+}
+
     // Drawing hp
 function drawHealthPoint(xOffset){
     var hitPointBar = {
@@ -234,6 +261,19 @@ function drawHealthPoint(xOffset){
     }
     ctx.fillStyle = "red";
     ctx.fillRect((hudArea.tlx + xOffset), (hudArea.bry - 40), 20, 40)
+}
+
+// Collision functions
+function playerBulletToEnemy(bullet, enemy){
+    // placeholder
+}
+
+function enemyBulletToPlayer(enemyBullet, player){
+    // placeholder
+}
+
+function enemyBulletToBlocker(enemyBullet, blocker){
+    // placeholder
 }
 
 // Pre-game setup
@@ -273,7 +313,7 @@ function game () {
                     starsExtra[p].size = starsExtra[p].size * starsExtra[p].scale
                 }
             }
-
+            
             // Title Text
             ctx.fillStyle = 'white';
             ctx.font = "50px arcadeFont";
@@ -332,19 +372,37 @@ function game () {
             }
 
             // Drawing bullets & checking collision
-            for(var d = playerBullets.length -1; d >= 0; d--){
-                var bullet = playerBullets[d];
+            for(var d = bullets.length -1; d >= 0; d--){
+                var bullet = bullets[d];
                 
+                var cullingList = [];
+
                 bullet.x += bullet.speed;
                 
-                if(enemy.hitbox(playerBullets[d])){
-                    playerBullets.splice(d, 1);
-                    enemyDeath.currentTime = 0;
-                    enemyDeath.play();
+                // if(enemy.hitbox(bullet)){
+                    //     bullets.splice(d, 1);
+                    //     enemyDeath.currentTime = 0;
+                    //     enemyDeath.volume = universalVolume
+                    //     enemyDeath.play();
+                    // }
+                    
+                for(e = 0; e < maxEnemies; e++){
+                    var enemy = enemies[e];
+                    if(bullet.overlaps(enemy)){
+                        bullets.splice(d, 1);
+                        enemyDeath.currentTime = 0;
+                        enemyDeath.volume = universalVolume
+                        enemyDeath.play();
+                        cullingList.push(e)
+                    }
+                }
+
+                for(var l = 0; l < cullingList.length; l++){
+                    enemies.splice(cullingList[l], 1);
                 }
 
                 if(bullet.x > canvas.width + bullet.width){
-                    playerBullets.splice(d, 1);
+                    bullets.splice(d, 1);
                     console.log("Bullet left screen and was deleted.")
                     continue;
                 }
@@ -368,6 +426,7 @@ function game () {
                     blockerCooldownTimer = 300
                     blockerOnCooldown = true
                     playerBlockerDepleted.currentTime = 0;
+                    playerBlockerDepleted.volume = universalVolume
                     playerBlockerDepleted.play();
                 }
                 else if(blockerCooldownTimer > 0 && blockerOnCooldown == true){
@@ -377,24 +436,21 @@ function game () {
                     blockerOnCooldown = false
                     blockerTimer = 0
                     playerBlockerRecharged.currentTime = 0;
+                    playerBlockerRecharged.volume = universalVolume
                     playerBlockerRecharged.play();
                 }
             }
             
-        // Drawing player/enemies
+            // Drawing player/enemies
             // Spawning player
             ctx.drawImage(player.image, player.x, player.y, player.width, player.height)
-            
-            // Enemies
+
+            // Spawning Enemies
             for (var e = 0; e < enemies.length; e++) {
-                enemies[e].drawStar();
-                enemies[e].x -= 0.5;
-                if (enemies[e].x < -(enemies[e].size)) {
-                    enemies[e].x = canvas.width + 10 + (Math.random() * enemies[e].size)
+                enemies[e].drawEnemy();
+                if (enemies[e].x < 0) {
+                    enemies[e].x = canvas.width - (Math.random() * enemyArea.tlx)
                     enemies[e].y = (Math.random() * playArea.bry)
-                    enemies[e].size = 32
-                    enemies[e].scale = rand(0.3, 1.8)
-                    enemies[e].size = enemies[e].size * enemies[e].scale
                 }
             }
 
@@ -416,7 +472,7 @@ function game () {
             if(player.health >= 3){
                 ctx.drawImage(healthPip.image, hudArea.tlx + (healthPip.width * 2), hudArea.tly + 50)
             }
-
+            
             // Text spacing variable
             var hTS = 100
             ctx.fillText("AMMO:", hudArea.tlx + 15 + ctx.measureText("HP:").width + hTS, hudArea.tly + 38)
@@ -436,8 +492,8 @@ function game () {
                 player.y = 0
                 player.moveY = 0
             }
-            if(player.x + player.width > canvas.width){
-                player.x = canvas.width - player.width
+            if(player.x + player.width > playerArea.brx){
+                player.x = playerArea.brx - player.width
                 player.moveX = 0
             }
             if(player.y + player.height > playArea.bry){
@@ -472,14 +528,14 @@ function game () {
                 player.ammo += 10
                 console.log(`Set ammo to: ${player.ammo}!`)
             }
-
+            
             // Dash code (hopefully)
-            var dashSpeed = 5
-            var setInvulnerable = 30
+            var dashSpeed = 8
+            var setInvulnerable = 35
             if(dashCooldown > 0){
                 dashCooldown--
             }
-
+            
             if(player.isDead == false){
                 if(c && (up || down) && player.ammo > 2 && dashCooldown === 0){
                     player.ammo-=2;
@@ -490,6 +546,7 @@ function game () {
                         player.moveY = player.moveY -= dashSpeed
                         invulnerableTimer = setInvulnerable
                         playerDash.currentTime = 0;
+                        playerDash.volume = universalVolume
                         playerDash.play();
                         
                     }
@@ -499,12 +556,13 @@ function game () {
                         player.moveY = player.moveY += dashSpeed
                         invulnerableTimer = setInvulnerable
                         playerDash.currentTime = 0;
+                        playerDash.volume = universalVolume
                         playerDash.play();
                     }
     
                 }
             }
-
+            
             if(invulnerableTimer > 0){
                 player.invulnerable = true
                 invulnerableTimer--
@@ -517,34 +575,52 @@ function game () {
             if(playerShootCooldown > 0){
                 playerShootCooldown--
             }
+            
+            // Order of checks during collision
+                // checking left of the right
+                // checking right of the left
+                //  checking above the bottom
+                // checking below the top
 
             if(player.isDead == false){
                 if(transitionInputBlocker === 0){
                     if(z && playerShootCooldown === 0 && player.ammo > 0){
-                        playerBullets.push({
-                            x:player.x + player.width - 30,
-                            y:player.y + ((player.height/5)*3.5),
+                        bullets.push({
+                            x: (player.x + player.width - 30),
+                            y: (player.y + ((player.height/5)*3.5)),
                             width: ((64/2)),
                             height: ((14/2)),
                             speed: 32,
                             image:document.getElementById("playerBullet"),
-                            hitbox: function(obj){
+                            overlaps: function(obj){
+                                // Something's happening here, something's been dereferenced and it isn't working correctly. This is just a temporary workaround.
+                                /*
+                                "obj" is returning undefined, meaning passing "enemies" into "obj" is causing it to break somewhat
+                                The goal is to pass in the respective enemy from the "enemies" array and destroy it
+                                to do this, I need to check the x/y/width/height of "enemy" in "enemies", but something goes wrong between passing in "enemies" and looking for the specific properties designated by obj.x/.y/.width/.height
+                                The issue is that I genuinely do not know how to fix this.
+                                
+                                Currently, it works because what I'm doing is making the collision return "false" because my bullet isn't hitting something that isn't there, so it returns "true" somehow.
+                                */
+                                if(obj == undefined){
+                                    return false;
+                                }
+                                console.log(obj)
                                     if(
-                                        // checking left of the right
-                                        this.x < obj.x + obj.width &&
-                                        // checking right of the left
+                                        (this.x < obj.x + obj.width &&
                                         this.x + this.width > obj.x &&
-                                        //  checking above the bottom
                                         this.y < obj.y + obj.height &&
-                                        // checking below the top
-                                        this.y + this.height > obj.y
+                                        this.y + this.height > obj.y)
                                     ){
                                         return true;
                                     }
-                                    return false;
+                                    else{
+                                        return false;
+                                    }
                                 }
                         });
                         playerShoot.currentTime = 0;
+                        playerShoot.volume = universalVolume
                         playerShoot.play();
                         playerShootCooldown = 10;
                         player.ammo--
@@ -560,6 +636,7 @@ function game () {
             if(player.health === 0 && !player.isDead){
                 if(!player.isDead){
                     playerDeath.currentTime = 0;
+                    playerDeath.volume = universalVolume
                     playerDeath.play();
                     player.isDead = true;
                 }
@@ -588,6 +665,11 @@ function game () {
             ctx.fillText(`invulnerableTimer: ${invulnerableTimer}`, player.x, player.y + player.height + 80)
             ctx.fillText(`player.isDead? ${player.isDead}`, player.x, player.y + player.height + 90)
             ctx.fillText(`transitionInputBlocker: ${transitionInputBlocker}`, player.x, player.y + player.height + 100)
+
+            ctx.strokeStyle = "red"
+            ctx.strokeRect(enemyArea.tlx, enemyArea.tly, enemyArea.brx, enemyArea.bry)
+            ctx.strokeStyle = "green"
+            ctx.strokeRect(playerArea.tlx, playerArea.tly, playerArea.brx, playerArea.bry)
 
             break;
         // Game-over screen code
